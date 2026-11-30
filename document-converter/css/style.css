@@ -1,4 +1,13 @@
 :root {
+  color-scheme: light dark;
+
+  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+  }
+  &:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+  }
+
   --bg: #f8fafc;
   --surface: #ffffff;
   --surface-alt: #f1f5f9;
@@ -16,10 +25,8 @@
   --success-border: #bbf7d0;
   --radius: 12px;
   --shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
-}
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+  @media (prefers-color-scheme: dark) {
     --bg: #0f172a;
     --surface: #1e293b;
     --surface-alt: #334155;
@@ -36,24 +43,24 @@
     --success-bg: #052e16;
     --success-border: #14532d;
   }
-}
 
-[data-theme="dark"] {
-  --bg: #0f172a;
-  --surface: #1e293b;
-  --surface-alt: #334155;
-  --text: #f8fafc;
-  --text-muted: #94a3b8;
-  --border: #334155;
-  --primary: #3b82f6;
-  --primary-hover: #2563eb;
-  --danger: #ef4444;
-  --danger-hover: #dc2626;
-  --alert-bg: #450a0a;
-  --alert-border: #7f1d1d;
-  --alert-text: #fecaca;
-  --success-bg: #052e16;
-  --success-border: #14532d;
+  @supports (color: light-dark(white, black)) {
+    --bg: light-dark(#f8fafc, #0f172a);
+    --surface: light-dark(#ffffff, #1e293b);
+    --surface-alt: light-dark(#f1f5f9, #334155);
+    --text: light-dark(#0f172a, #f8fafc);
+    --text-muted: light-dark(#64748b, #94a3b8);
+    --border: light-dark(#e2e8f0, #334155);
+    --primary: light-dark(#2563eb, #3b82f6);
+    --primary-hover: light-dark(#1d4ed8, #2563eb);
+    --danger: light-dark(#dc2626, #ef4444);
+    --danger-hover: light-dark(#b91c1c, #dc2626);
+    --alert-bg: light-dark(#fef2f2, #450a0a);
+    --alert-border: light-dark(#fecaca, #7f1d1d);
+    --alert-text: light-dark(#991b1b, #fecaca);
+    --success-bg: light-dark(#f0fdf4, #052e16);
+    --success-border: light-dark(#bbf7d0, #14532d);
+  }
 }
 
 *,
@@ -458,19 +465,30 @@ input[type="range"] {
   margin-bottom: 0.6rem;
 }
 
-.progress-track {
+.progress-bar {
+  appearance: none;
+  border: 0 solid;
+  overflow: clip;
   width: 100%;
   height: 10px;
-  background-color: var(--surface-alt);
   border-radius: 999px;
-  overflow: hidden;
+  background: var(--surface-alt);
 }
 
-.progress-fill {
-  height: 100%;
-  width: 0%;
-  background-color: var(--primary);
-  transition: width 0.15s ease;
+.progress-bar::-webkit-progress-bar {
+  background: transparent;
+}
+
+.progress-bar::-webkit-progress-value {
+  background: var(--primary);
+  border-radius: 999px;
+  transition: inline-size 0.15s ease;
+}
+
+.progress-bar::-moz-progress-bar {
+  background: var(--primary);
+  border-radius: 999px;
+  transition: inline-size 0.15s ease;
 }
 
 .result-panel {

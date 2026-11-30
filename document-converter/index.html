@@ -3,17 +3,27 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Document to Image &amp; Compressor</title>
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      var savedScheme = localStorage.getItem('color-scheme');
+      if (savedScheme === 'light' || savedScheme === 'dark') {
+        document.querySelector('meta[name="color-scheme"]').content = savedScheme;
+      }
+    } catch (e) {}
+  </script>
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Document Converter &amp; Compressor</title>
   <link rel="stylesheet" href="css/style.css">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
-  <script type="module" src="js/app.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" integrity="sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
+  <script type="module" src="js/app.js?v=2"></script>
 </head>
 <body>
   <div class="app-container">
     <header class="app-header">
       <div class="header-text">
-        <h1>Document to Image &amp; Compressor</h1>
+        <h1>Document Converter &amp; Compressor</h1>
         <p class="subtitle">100% client-side — files never leave your browser</p>
       </div>
       <button type="button" id="theme-toggle" class="icon-btn" aria-label="Toggle dark/light theme" title="Toggle theme">
@@ -27,11 +37,11 @@
         <button type="button" id="alert-dismiss" class="alert-dismiss" aria-label="Dismiss alert">&times;</button>
       </div>
 
-      <section id="drop-zone" class="drop-zone" tabindex="0" role="button" aria-label="Upload PDF or PPTX file by clicking or dragging and dropping">
-        <input type="file" id="file-input" accept="application/pdf,.pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation,.pptx" hidden>
+      <section id="drop-zone" class="drop-zone" tabindex="0" role="button" aria-label="Upload PDF, PPTX, DOCX, or image files by clicking or dragging and dropping">
+        <input type="file" id="file-input" multiple accept="application/pdf,.pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation,.pptx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.docx,image/png,image/jpeg,image/webp,image/gif,image/bmp,.png,.jpg,.jpeg,.webp,.gif,.bmp" hidden>
         <div class="drop-zone-content">
           <div class="drop-icon" aria-hidden="true">📄</div>
-          <p class="drop-title">Drag &amp; drop a PDF or PPTX file here</p>
+          <p class="drop-title">Drag &amp; drop PDF, PPTX, DOCX, or image files here</p>
           <p class="drop-or">or</p>
           <button type="button" id="browse-btn" class="btn btn-secondary">Browse File</button>
         </div>
@@ -53,6 +63,7 @@
         <div class="mode-tabs" role="tablist" aria-label="Tool mode">
           <button type="button" class="mode-tab active" data-mode="convert" role="tab" aria-selected="true">Convert to Images (ZIP)</button>
           <button type="button" class="mode-tab" data-mode="compress" role="tab" aria-selected="false">Compress Document</button>
+          <button type="button" class="mode-tab" data-mode="to-pdf" id="to-pdf-tab" role="tab" aria-selected="false">Convert to PDF</button>
         </div>
 
         <div id="convert-settings">
@@ -132,6 +143,43 @@
             <button type="button" id="compress-btn" class="btn btn-primary btn-lg">Compress &amp; Download</button>
           </div>
         </div>
+
+        <div id="to-pdf-settings" hidden>
+          <h2 id="to-pdf-title" class="section-title">Convert to PDF</h2>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="to-pdf-page-size">Page Size</label>
+              <select id="to-pdf-page-size">
+                <option value="auto">Auto (fit content)</option>
+                <option value="a4" selected>A4 (210 &times; 297 mm)</option>
+                <option value="letter">Letter (8.5 &times; 11 in)</option>
+              </select>
+            </div>
+
+            <div class="form-group" id="to-pdf-scale-group">
+              <label for="to-pdf-scale-select">Resolution (DPI)</label>
+              <select id="to-pdf-scale-select">
+                <option value="1.0" selected>1.0x (72 DPI)</option>
+                <option value="1.5">1.5x (108 DPI)</option>
+                <option value="2.0">2.0x (144 DPI)</option>
+                <option value="3.0">3.0x (216 DPI)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <div class="label-row">
+              <label for="to-pdf-quality-slider">PDF Image Quality</label>
+              <span id="to-pdf-quality-value" class="value-badge">1.00</span>
+            </div>
+            <input type="range" id="to-pdf-quality-slider" min="0.60" max="1.00" step="0.05" value="1.00">
+          </div>
+
+          <div class="actions-row">
+            <button type="button" id="to-pdf-convert-btn" class="btn btn-primary btn-lg">Convert &amp; Download PDF</button>
+          </div>
+        </div>
       </section>
 
       <section id="progress-panel" class="card progress-panel" hidden>
@@ -139,9 +187,7 @@
           <span id="progress-status" aria-live="polite">Preparing...</span>
           <span id="progress-percent">0%</span>
         </div>
-        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-bar-container">
-          <div id="progress-fill" class="progress-fill"></div>
-        </div>
+        <progress id="progress-bar" class="progress-bar" value="0" max="100" aria-labelledby="progress-status"></progress>
         <div class="actions-row">
           <button type="button" id="cancel-btn" class="btn btn-danger">Cancel</button>
         </div>

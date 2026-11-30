@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Penerjemah Jurnal Akademik PDF (EN → ID) — 100% Client-Side</title>
+  <meta name="description" content="Terjemahkan jurnal akademik PDF bahasa Inggris ke bahasa Indonesia langsung di browser tanpa server. Mempertahankan tata letak multi-kolom, gambar, tabel, dan persamaan matematika.">
+
+  <!-- Open Graph & Twitter Cards -->
+  <meta property="og:title" content="Penerjemah Jurnal Akademik PDF (EN → ID)">
+  <meta property="og:description" content="Aplikasi web 100% client-side untuk menerjemahkan PDF jurnal ilmiah Inggris ke Indonesia dengan menjaga tata letak asli.">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Penerjemah Jurnal Akademik PDF (EN → ID)">
+  <meta name="twitter:description" content="Terjemahkan PDF jurnal ilmiah langsung di browser dengan AI lokal & kompresor OpenRouter opsional.">
+
+  <!-- Structured Data (JSON-LD) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Academic PDF Translator (EN -> ID)",
+    "operatingSystem": "Web Browser",
+    "applicationCategory": "EducationalApplication",
+    "description": "Client-side academic PDF translator from English to Indonesian preserving multi-column layout, figures, tables, and equations."
+  }
+  </script>
+
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%232563eb'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-family='sans-serif' font-size='30' font-weight='bold'%3EID%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./css/style.css">
+
+  <!-- Cross-Origin Isolation Service Worker for SharedArrayBuffer -->
+  <script src="./coi-serviceworker.js"></script>
+
+  <!-- Client-Side Libraries (CDN, deferred) -->
+  <script defer src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script type="module" src="./js/app.js?v=7"></script>
+</head>
+<body>
+  <!-- Protocol Guard Banner (shown if opened via file://) -->
+  <div id="protocol-banner" class="banner banner-error hidden" role="alert">
+    <strong>Peringatan Protokol <code>file://</code> Terdeteksi:</strong>
+    Browser memblokir ES6 Modules, Web Workers, dan <code>fetch()</code> melalui <code>file://</code>.
+    Jalankan folder ini melalui server HTTP lokal (misalnya: <code>python3 -m http.server 8000</code> atau VS Code Live Server) atau GitHub Pages.
+  </div>
+
+  <!-- Scanned PDF Warning Banner -->
+  <div id="scan-warning-banner" class="banner banner-warning hidden" role="alert">
+    <strong>PDF Hasil Pindai (Gambar) Terdeteksi:</strong>
+    Dokumen ini tidak memiliki lapisan teks (0 item teks pada halaman awal). Aplikasi ini hanya mendukung PDF berbasis teks asli.
+  </div>
+
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <h1>Academic PDF Translator <span class="badge-lang">EN → ID</span></h1>
+        <p class="subtitle">100% Client-Side • Tanpa Backend • Tata Letak &amp; Rumus Tetap Terjaga</p>
+      </div>
+      <div class="header-actions">
+        <span id="coi-badge" class="status-pill" title="Status Cross-Origin Isolation untuk WebAssembly multi-thread">COI: Memeriksa...</span>
+        <button id="btn-open-settings" class="btn btn-secondary" type="button">⚙ Pengaturan &amp; Glosarium</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Upload & Control Panel -->
+    <section class="card upload-section" aria-label="Unggah dan Kontrol PDF">
+      <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Pilih atau seret file PDF ke sini">
+        <input id="pdf-input" type="file" accept="application/pdf" hidden>
+        <div class="dropzone-content">
+          <p class="dropzone-title">Seret &amp; lepas file PDF jurnal di sini, atau <span class="link-text">pilih file</span></p>
+          <p id="file-info" class="dropzone-meta">Belum ada file dipilih (maks. direkomendasikan: jurnal akademik berbasis teks)</p>
+        </div>
+      </div>
+
+      <div class="controls-bar">
+        <div class="controls-left">
+          <button id="btn-start" class="btn btn-primary" type="button" disabled>▶ Mulai Terjemahkan</button>
+          <button id="btn-pause" class="btn btn-secondary" type="button" disabled>⏸ Jeda</button>
+          <button id="btn-stop" class="btn btn-danger" type="button" disabled>⏹ Hentikan</button>
+        </div>
+        <div class="controls-right">
+          <label class="toggle-label">
+            <input id="toggle-debug-boxes" type="checkbox">
+            <span>Tampilkan Kotak Deteksi (Debug)</span>
+          </label>
+          <button id="btn-download-all" class="btn btn-success" type="button" disabled>⬇ Unduh Semua Halaman (.pdf)</button>
+        </div>
+      </div>
+
+      <!-- Progress Status -->
+      <div id="progress-panel" class="progress-panel hidden">
+        <div class="progress-header">
+          <span id="progress-text">Menyiapkan...</span>
+          <span id="progress-pct">0%</span>
+        </div>
+        <div class="progress-track">
+          <div id="progress-fill" class="progress-fill" style="width: 0%;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Translated-Only Page Cards Grid -->
+    <section class="results-section" aria-label="Hasil Terjemahan Per Halaman">
+      <div class="section-header">
+        <h2>Pratinjau Halaman Terjemahan (Bahasa Indonesia)</h2>
+        <span id="pages-summary" class="muted-text">0 halaman selesai</span>
+      </div>
+      <div id="pages-grid" class="pages-grid">
+        <p class="empty-state">Unggah PDF dan klik <strong>Mulai Terjemahkan</strong>. Setiap halaman yang selesai akan langsung muncul di sini.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <p>Diproses sepenuhnya di browser Anda menggunakan <code>pdf.js</code>, <code>pdf-lib</code>, dan <code>@huggingface/transformers</code> (<code>Xenova/opus-mt-en-id</code>).</p>
+  </footer>
+
+  <!-- Settings & Glossary Modal -->
+  <dialog id="settings-modal" class="modal" aria-labelledby="settings-title">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="settings-title">Pengaturan, Glosarium &amp; Backup Model</h2>
+        <button id="btn-close-settings" class="btn-icon" type="button" aria-label="Tutup">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="input-openrouter-key">OpenRouter API Key (Opsional — hanya untuk kompresi teks overflow)</label>
+          <input id="input-openrouter-key" type="password" placeholder="sk-or-v1-..." autocomplete="off">
+          <small>Disimpan hanya di <code>localStorage</code> browser Anda. Kosongkan untuk mode 100% offline.</small>
+        </div>
+
+        <div class="form-group">
+          <label for="input-ai-model">Model Kompresor OpenRouter</label>
+          <input id="input-ai-model" type="text" placeholder="google/gemini-2.0-flash-exp:free">
+        </div>
+
+        <div class="form-group">
+          <label class="toggle-label">
+            <input id="input-ai-polish" type="checkbox">
+            <span>Perhalus susunan kata Bahasa Indonesia dengan AI (OpenRouter / Fallback)</span>
+          </label>
+          <small>Membuat kalimat terjemahan lebih alami dan mudah dipahami sesuai EYD V/SPOK saat API Key diisi.</small>
+        </div>
+
+        <details class="form-group">
+          <summary style="cursor: pointer; font-weight: 600;">Fallback AI Providers (Gratis — saat OpenRouter 429)</summary>
+          <div style="margin-top: 0.75rem; display: grid; gap: 0.75rem;">
+            <div>
+              <label for="input-groq-key">Groq API Key</label>
+              <input id="input-groq-key" type="password" placeholder="gsk_..." autocomplete="off">
+              <label for="input-groq-model" style="margin-top: 0.25rem; font-size: 0.85em;">Model Groq</label>
+              <input id="input-groq-model" type="text" placeholder="llama-3.3-70b-versatile">
+            </div>
+            <div>
+              <label for="input-gemini-key">Google AI Studio (Gemini) API Key</label>
+              <input id="input-gemini-key" type="password" placeholder="AIza..." autocomplete="off">
+              <label for="input-gemini-model" style="margin-top: 0.25rem; font-size: 0.85em;">Model Gemini</label>
+              <input id="input-gemini-model" type="text" placeholder="gemini-2.5-flash">
+            </div>
+            <div>
+              <label for="input-requesty-key">Requesty API Key</label>
+              <input id="input-requesty-key" type="password" placeholder="rqsty-..." autocomplete="off">
+              <label for="input-requesty-model" style="margin-top: 0.25rem; font-size: 0.85em;">Model Requesty</label>
+              <input id="input-requesty-model" type="text" placeholder="google/gemini-2.0-flash-exp">
+            </div>
+            <div>
+              <label for="input-cf-account-id">Cloudflare Account ID</label>
+              <input id="input-cf-account-id" type="text" placeholder="Account ID Cloudflare" autocomplete="off">
+              <label for="input-cf-key" style="margin-top: 0.25rem; font-size: 0.85em;">Cloudflare Workers AI Token</label>
+              <input id="input-cf-key" type="password" placeholder="API Token Cloudflare" autocomplete="off">
+              <label for="input-cf-model" style="margin-top: 0.25rem; font-size: 0.85em;">Model Cloudflare</label>
+              <input id="input-cf-model" type="text" placeholder="@cf/meta/llama-3.1-8b-instruct-fast">
+            </div>
+            <div>
+              <label for="input-vercel-key">Vercel AI Gateway API Key</label>
+              <input id="input-vercel-key" type="password" placeholder="vck_..." autocomplete="off">
+              <label for="input-vercel-model" style="margin-top: 0.25rem; font-size: 0.85em;">Model Vercel</label>
+              <input id="input-vercel-model" type="text" placeholder="google/gemini-2.0-flash">
+            </div>
+          </div>
+        </details>
+
+        <div class="form-group">
+          <label for="input-glossary-terms">Istilah Glosarium Terlindungi (pisahkan dengan koma)</label>
+          <textarea id="input-glossary-terms" rows="5"></textarea>
+          <small>Istilah ini tidak akan diterjemahkan dan dipertahankan huruf besar/kecil aslinya.</small>
+        </div>
+
+        <hr class="divider">
+
+        <div class="model-backup-box">
+          <h3>Backup Model AI Lokal (.zip)</h3>
+          <p id="cache-stats-text" class="muted-text">Memeriksa cache model...</p>
+          <div class="backup-actions">
+            <button id="btn-export-model" class="btn btn-secondary" type="button">📦 Ekspor Model (.zip)</button>
+            <label class="btn btn-secondary file-btn">
+              📥 Impor Model (.zip)
+              <input id="input-import-model" type="file" accept=".zip" hidden>
+            </label>
+          </div>
+          <p id="backup-status" class="muted-text"></p>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button id="btn-reset-config" class="btn btn-danger" type="button">↺ Reset ke Default</button>
+        <button id="btn-save-settings" class="btn btn-primary" type="button">Simpan Pengaturan</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Fullscreen Page Preview Modal -->
+  <dialog id="preview-modal" class="modal modal-fullscreen" aria-labelledby="preview-title">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="preview-title">Pratinjau Halaman</h2>
+        <div class="preview-actions">
+          <button id="btn-preview-download" class="btn btn-success" type="button">⬇ Unduh Halaman Ini</button>
+          <button id="btn-close-preview" class="btn-icon" type="button" aria-label="Tutup">✕</button>
+        </div>
+      </div>
+      <div class="modal-body preview-body">
+        <div class="canvas-wrapper">
+          <canvas id="preview-canvas"></canvas>
+          <canvas id="preview-debug-canvas" class="debug-overlay hidden"></canvas>
+        </div>
+      </div>
+    </div>
+  </dialog>
+</body>
+</html>
