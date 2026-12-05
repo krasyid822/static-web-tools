@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Alat Pra-Print PDF ISO A4 — Atur Margin &amp; Cetak Vektor</title>
+  <meta name="description" content="Alat pra-print PDF 100% client-side untuk menata dokumen PDF ke kertas ISO A4, mengatur margin tiap sisi dalam milimeter, pratinjau langsung, dan ekspor/cetak vektor tanpa menurunkan kualitas.">
+
+  <!-- Open Graph -->
+  <meta property="og:title" content="Alat Pra-Print PDF ISO A4 — Atur Margin &amp; Cetak Vektor">
+  <meta property="og:description" content="Tata ulang PDF ke kertas ISO A4 dengan margin presisi (mm) langsung di browser tanpa unggah ke server.">
+  <meta property="og:type" content="website">
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Alat Pra-Print PDF ISO A4">
+  <meta name="twitter:description" content="Atur margin PDF ke kertas ISO A4, pratinjau langsung, dan ekspor PDF vektor 100% lokal di browser.">
+
+  <!-- Structured Data (JSON-LD) -->
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": "Alat Pra-Print PDF ISO A4",
+      "applicationCategory": "UtilitiesApplication",
+      "operatingSystem": "Web Browser",
+      "description": "Aplikasi web client-side untuk menata ulang file PDF ke kertas standar ISO A4 dengan pengaturan margin tiap sisi dalam milimeter dan ekspor vektor tanpa rasterisasi.",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "IDR"
+      }
+    }
+  </script>
+
+  <link rel="stylesheet" href="./css/style.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script type="module" src="./js/app.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <h1>Alat Pra-Print PDF</h1>
+        <p class="subtitle">Tata ulang dokumen PDF ke kertas standar <strong>ISO A4</strong> dengan margin presisi &amp; output 100% vektor.</p>
+      </div>
+      <span class="privacy-badge" title="Semua proses berjalan lokal di browser Anda">100% Lokal &amp; Privat</span>
+    </div>
+  </header>
+
+  <main class="container app-main">
+    <!-- Panel Unggah & Pengaturan -->
+    <aside class="controls-column" aria-label="Pengaturan Dokumen">
+      <section class="card upload-section" aria-labelledby="upload-heading">
+        <h2 id="upload-heading">1. Pilih File PDF</h2>
+
+        <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Seret dan lepas file PDF di sini atau klik untuk memilih file">
+          <input id="file-input" type="file" accept="application/pdf,.pdf" class="visually-hidden">
+          <div class="dropzone-content">
+            <svg class="dropzone-icon" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+              <path d="M12 18v-6"/>
+              <path d="M9 15l3-3 3 3"/>
+            </svg>
+            <p class="dropzone-title">Seret &amp; lepas file PDF di sini</p>
+            <p class="dropzone-hint">atau <span class="link-text">pilih dari perangkat</span></p>
+          </div>
+        </div>
+
+        <div id="error-banner" class="alert alert-error" role="alert" hidden></div>
+
+        <dl id="file-meta" class="file-meta" hidden>
+          <div class="meta-item">
+            <dt>Nama File</dt>
+            <dd id="meta-name">—</dd>
+          </div>
+          <div class="meta-item">
+            <dt>Ukuran</dt>
+            <dd id="meta-size">—</dd>
+          </div>
+          <div class="meta-item">
+            <dt>Jumlah Halaman</dt>
+            <dd id="meta-pages">—</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="card settings-section" aria-labelledby="paper-heading">
+        <h2 id="paper-heading">2. Kertas &amp; Margin (mm)</h2>
+
+        <div class="form-group">
+          <span class="field-label">Ukuran Kertas</span>
+          <div class="paper-pill">
+            <span>ISO A4</span>
+            <span id="paper-dimensions-label" class="muted">210 × 297 mm</span>
+          </div>
+        </div>
+
+        <fieldset class="form-group orientation-group">
+          <legend class="field-label">Orientasi</legend>
+          <div class="segmented-control">
+            <label class="segment-option">
+              <input type="radio" name="orientation" value="portrait" checked>
+              <span>Portrait</span>
+            </label>
+            <label class="segment-option">
+              <input type="radio" name="orientation" value="landscape">
+              <span>Landscape</span>
+            </label>
+          </div>
+        </fieldset>
+
+        <div class="margin-header">
+          <h3>Margin Tiap Sisi</h3>
+          <button id="reset-margins-btn" type="button" class="btn-text">Reset (10 mm)</button>
+        </div>
+
+        <label class="checkbox-row" for="link-margins">
+          <input id="link-margins" type="checkbox">
+          <span>Seragamkan semua sisi</span>
+        </label>
+
+        <div class="margins-grid">
+          <div class="margin-field">
+            <label for="margin-top">Atas (mm)</label>
+            <input id="margin-top" type="number" min="0" max="200" step="0.5" value="10" inputmode="decimal">
+          </div>
+          <div class="margin-field">
+            <label for="margin-right">Kanan (mm)</label>
+            <input id="margin-right" type="number" min="0" max="200" step="0.5" value="10" inputmode="decimal">
+          </div>
+          <div class="margin-field">
+            <label for="margin-bottom">Bawah (mm)</label>
+            <input id="margin-bottom" type="number" min="0" max="200" step="0.5" value="10" inputmode="decimal">
+          </div>
+          <div class="margin-field">
+            <label for="margin-left">Kiri (mm)</label>
+            <input id="margin-left" type="number" min="0" max="200" step="0.5" value="10" inputmode="decimal">
+          </div>
+        </div>
+
+        <p id="printable-info" class="printable-info">Area cetak: 190.0 × 277.0 mm</p>
+        <div id="margin-error" class="alert alert-error" role="alert" hidden></div>
+      </section>
+
+      <section class="card actions-section" aria-labelledby="actions-heading">
+        <h2 id="actions-heading">3. Ekspor &amp; Cetak</h2>
+        <div class="action-buttons">
+          <button id="download-btn" type="button" class="btn btn-primary" disabled>
+            Unduh PDF Siap Cetak
+          </button>
+          <button id="print-btn" type="button" class="btn btn-secondary" disabled>
+            Cetak Langsung (Vektor)
+          </button>
+        </div>
+        <p class="action-note">Output mempertahankan teks &amp; grafis vektor asli 100% tanpa rasterisasi.</p>
+      </section>
+    </aside>
+
+    <!-- Area Pratinjau Langsung -->
+    <section class="preview-column card" aria-labelledby="preview-heading">
+      <div class="preview-toolbar">
+        <h2 id="preview-heading">Pratinjau ISO A4</h2>
+        <div class="pagination" aria-label="Navigasi halaman">
+          <button id="prev-page-btn" type="button" class="btn btn-outline" disabled>Sebelumnya</button>
+          <span id="page-indicator" class="page-indicator">Halaman 0 dari 0</span>
+          <button id="next-page-btn" type="button" class="btn btn-outline" disabled>Berikutnya</button>
+        </div>
+      </div>
+
+      <div id="preview-stage" class="preview-stage">
+        <div id="preview-empty" class="preview-empty">
+          <p>Unggah file PDF untuk melihat pratinjau tata letak ISO A4 dan garis bantu margin secara langsung.</p>
+        </div>
+        <div id="canvas-wrapper" class="canvas-wrapper" hidden>
+          <canvas id="preview-canvas" aria-label="Pratinjau halaman PDF di atas kertas ISO A4"></canvas>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <div class="container">
+      <p>Diproses sepenuhnya di browser Anda menggunakan <code>pdf.js</code> &amp; <code>pdf-lib</code>. Tidak ada file yang dikirim ke server.</p>
+    </div>
+  </footer>
+</body>
+</html>
