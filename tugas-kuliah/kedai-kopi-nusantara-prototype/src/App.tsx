@@ -11,6 +11,7 @@ import {
   INITIAL_ADDRESSES,
   INITIAL_CART,
   INITIAL_ORDERS,
+  INITIAL_USERS,
   Notice,
   OrderSummary,
   Page,
@@ -18,16 +19,19 @@ import {
   PRODUCTS,
   SubscriptionPlanOption,
   SubscriptionState,
+  UserAccount,
   Weight,
 } from "./data/products";
 import Account from "./pages/Account";
+import Admin from "./pages/Admin";
+import Auth from "./pages/Auth";
 import Cart from "./pages/Cart";
 import Catalog from "./pages/Catalog";
 import Checkout from "./pages/Checkout";
 import Home from "./pages/Home";
 import Product from "./pages/Product";
 
-const VALID_PAGES: Page[] = ["home", "catalog", "product", "cart", "checkout", "account"];
+const VALID_PAGES: Page[] = ["home", "catalog", "product", "cart", "checkout", "account", "login", "register", "admin"];
 
 function parseHash(): { page: Page; productId?: string } {
   const raw = window.location.hash.replace("#", "");
@@ -55,7 +59,9 @@ export default function App() {
   const [infoModal, setInfoModal] = useState<InfoModalType>(null);
   const [lastOrder, setLastOrder] = useState<OrderSummary | null>(null);
   const [orders, setOrders] = useState<OrderSummary[]>(INITIAL_ORDERS);
-  const [isLoggedIn, setIsLoggedIn] = useState(true);
+  const [products, setProducts] = useState<ProductItem[]>(PRODUCTS);
+  const [users, setUsers] = useState<UserAccount[]>(INITIAL_USERS);
+  const [currentUser, setCurrentUser] = useState<UserAccount | null>(null);
   const [accountTab, setAccountTab] = useState<AccountTab>("Langganan Saya");
   const [addresses, setAddresses] = useState<AddressItem[]>(INITIAL_ADDRESSES);
   const [selectedAddressId, setSelectedAddressId] = useState<string>(INITIAL_ADDRESSES[0].id);
@@ -93,16 +99,47 @@ export default function App() {
     [go]
   );
 
-  const handleLogin = () => {
-    setIsLoggedIn(true);
-    openAccount("Dashboard");
+  const handleLoginSuccess = (user: UserAccount) => {
+    setCurrentUser(user);
+    if (user.role === "admin") {
+      go("admin");
+    } else {
+      openAccount("Dashboard");
+    }
     setOverlay("logged_in");
   };
 
+  const handleRegisterSuccess = (user: UserAccount) => {
+    setUsers((prev) => [...prev, user]);
+    setCurrentUser(user);
+    openAccount("Dashboard");
+    setOverlay("registered");
+  };
+
   const handleLogout = () => {
-    setIsLoggedIn(false);
+    setCurrentUser(null);
     go("home");
     setOverlay("logged_out");
+  };
+
+  const handleUpdateOrderStatus = (orderId: string, status: OrderSummary["status"]) => {
+    setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status } : o)));
+    setOverlay("order_updated");
+  };
+
+  const handleAddProduct = (product: ProductItem) => {
+    setProducts((prev) => [product, ...prev]);
+    setOverlay("product_saved");
+  };
+
+  const handleUpdateProductPrice = (productId: string, price: number) => {
+    setProducts((prev) => prev.map((p) => (p.id === productId ? { ...p, price } : p)));
+    setOverlay("product_saved");
+  };
+
+  const handleDeleteProduct = (productId: string) => {
+    setProducts((prev) => prev.filter((p) => p.id !== productId));
+    setOverlay("product_deleted");
   };
 
   const handleUpdateAddress = (id: string, detail: string) => {
@@ -281,8 +318,21 @@ export default function App() {
           />
         );
       case "account":
+        if (!currentUser) {
+          return (
+            <Auth
+              mode="login"
+              users={users}
+              go={go}
+              onLoginSuccess={handleLoginSuccess}
+              onRegisterSuccess={handleRegisterSuccess}
+              onOpenInfo={setInfoModal}
+            />
+          );
+        }
         return (
           <Account
+            currentUser={currentUser}
             activeNav={accountTab}
             onChangeNav={setAccountTab}
             subscription={subscription}
@@ -301,6 +351,45 @@ export default function App() {
             onSelectProduct={handleSelectProduct}
           />
         );
+      case "login":
+      case "register":
+        return (
+          <Auth
+            mode={page}
+            users={users}
+            go={go}
+            onLoginSuccess={handleLoginSuccess}
+            onRegisterSuccess={handleRegisterSuccess}
+            onOpenInfo={setInfoModal}
+          />
+        );
+      case "admin":
+        if (!currentUser || currentUser.role !== "admin") {
+          return (
+            <Auth
+              mode="login"
+              users={users}
+              go={go}
+              onLoginSuccess={handleLoginSuccess}
+              onRegisterSuccess={handleRegisterSuccess}
+              onOpenInfo={setInfoModal}
+            />
+          );
+        }
+        return (
+          <Admin
+            currentUser={currentUser}
+            products={products}
+            orders={orders}
+            users={users}
+            onUpdateOrderStatus={handleUpdateOrderStatus}
+            onAddProduct={handleAddProduct}
+            onUpdateProductPrice={handleUpdateProductPrice}
+            onDeleteProduct={handleDeleteProduct}
+            onLogout={handleLogout}
+            go={go}
+          />
+        );
     }
   };
 
@@ -313,8 +402,7 @@ export default function App() {
         cartCount={cartCount}
         searchQuery={searchQuery}
         onSearch={setSearchQuery}
-        isLoggedIn={isLoggedIn}
-        onLogin={handleLogin}
+        currentUser={currentUser}
         onOpenAccount={openAccount}
         onOpenInfo={setInfoModal}
       />

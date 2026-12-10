@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AccountTab, InfoModalType, Page, primary } from "../data/products";
+import { AccountTab, InfoModalType, Page, primary, secondary, UserAccount } from "../data/products";
 
 interface HeaderProps {
   page: Page;
@@ -7,8 +7,7 @@ interface HeaderProps {
   cartCount: number;
   searchQuery: string;
   onSearch: (query: string) => void;
-  isLoggedIn: boolean;
-  onLogin: () => void;
+  currentUser: UserAccount | null;
   onOpenAccount: (tab: AccountTab) => void;
   onOpenInfo: (info: InfoModalType) => void;
 }
@@ -19,8 +18,7 @@ export default function Header({
   cartCount,
   searchQuery,
   onSearch,
-  isLoggedIn,
-  onLogin,
+  currentUser,
   onOpenAccount,
   onOpenInfo,
 }: HeaderProps) {
@@ -95,23 +93,46 @@ export default function Header({
 
           <button
             onClick={() => handleNav("cart")}
-            className="relative ml-auto text-2xl lg:ml-0"
+            className="relative ml-auto grid size-10 place-items-center text-[#241812] lg:ml-0"
             aria-label={`Keranjang (${cartCount} item)`}
           >
-            ▢
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="size-6"
+              aria-hidden="true"
+            >
+              <path d="M6 7h12l1 13H5L6 7z" />
+              <path d="M9 7V5a3 3 0 0 1 6 0v2" />
+            </svg>
             {cartCount > 0 && (
-              <span className="absolute -right-2 -top-1 grid size-5 place-items-center rounded-full bg-[#c9963f] text-[10px] font-bold text-white">
+              <span className="absolute -right-1 -top-0.5 grid size-5 place-items-center rounded-full bg-[#c9963f] text-[10px] font-bold text-white">
                 {cartCount}
               </span>
             )}
           </button>
 
-          <button
-            onClick={() => (isLoggedIn ? onOpenAccount("Dashboard") : onLogin())}
-            className={`${primary} hidden !px-7 !py-2.5 sm:inline-flex`}
-          >
-            {isLoggedIn ? "Akun" : "Masuk"}
-          </button>
+          {currentUser ? (
+            <button
+              onClick={() => (currentUser.role === "admin" ? go("admin") : onOpenAccount("Dashboard"))}
+              className={`${primary} hidden !px-7 !py-2.5 sm:inline-flex`}
+            >
+              {currentUser.role === "admin" ? "Dasbor Admin" : "Akun"}
+            </button>
+          ) : (
+            <div className="hidden items-center gap-2 sm:flex">
+              <button onClick={() => go("login")} className={`${secondary} !px-5 !py-2.5`}>
+                Masuk
+              </button>
+              <button onClick={() => go("register")} className={`${primary} !px-5 !py-2.5`}>
+                Daftar
+              </button>
+            </div>
+          )}
 
           <button
             onClick={() => setMobileOpen(!mobileOpen)}
@@ -174,19 +195,42 @@ export default function Header({
               >
                 Bantuan
               </button>
-              <button
-                onClick={() => {
-                  setMobileOpen(false);
-                  if (isLoggedIn) {
-                    onOpenAccount("Dashboard");
-                  } else {
-                    onLogin();
-                  }
-                }}
-                className={`${primary} mt-2 w-full text-center sm:hidden`}
-              >
-                {isLoggedIn ? "Akun" : "Masuk"}
-              </button>
+              {currentUser ? (
+                <button
+                  onClick={() => {
+                    setMobileOpen(false);
+                    if (currentUser.role === "admin") {
+                      go("admin");
+                    } else {
+                      onOpenAccount("Dashboard");
+                    }
+                  }}
+                  className={`${primary} mt-2 w-full text-center sm:hidden`}
+                >
+                  {currentUser.role === "admin" ? "Dasbor Admin" : "Akun"}
+                </button>
+              ) : (
+                <div className="mt-2 grid grid-cols-2 gap-2 sm:hidden">
+                  <button
+                    onClick={() => {
+                      setMobileOpen(false);
+                      go("login");
+                    }}
+                    className={`${secondary} w-full text-center`}
+                  >
+                    Masuk
+                  </button>
+                  <button
+                    onClick={() => {
+                      setMobileOpen(false);
+                      go("register");
+                    }}
+                    className={`${primary} w-full text-center`}
+                  >
+                    Daftar
+                  </button>
+                </div>
+              )}
             </div>
           </nav>
         )}

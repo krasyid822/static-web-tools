@@ -15,9 +15,11 @@ import {
   secondary,
   SUBSCRIPTION_PLANS,
   SubscriptionState,
+  UserAccount,
 } from "../data/products";
 
 interface AccountProps {
+  currentUser: UserAccount;
   activeNav: AccountTab;
   onChangeNav: (tab: AccountTab) => void;
   subscription: SubscriptionState;
@@ -47,6 +49,7 @@ const SIDEBAR_ITEMS: (AccountTab | "Keluar")[] = [
 ];
 
 export default function Account({
+  currentUser,
   activeNav,
   onChangeNav,
   subscription,
@@ -128,10 +131,15 @@ export default function Account({
           <aside className="space-y-5">
             <div className={`${panel} p-6 text-center`}>
               <span className="mx-auto grid size-16 place-items-center rounded-full bg-[#f1e7d9] text-xl font-bold text-[#5c3d2e]">
-                RP
+                {currentUser.name
+                  .split(" ")
+                  .map((w) => w[0])
+                  .join("")
+                  .slice(0, 2)
+                  .toUpperCase()}
               </span>
-              <b className="mt-4 block">Rian Pratama</b>
-              <small>rian.pratama@mail.com</small>
+              <b className="mt-4 block">{currentUser.name}</b>
+              <small>{currentUser.email}</small>
               <span className="mx-auto mt-3 block w-fit rounded-full bg-[#e5f2e8] px-3 py-2 text-[10px] text-[#2e7e4f]">
                 PEMBELI AKTIF
               </span>

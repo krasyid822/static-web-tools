@@ -50,3 +50,11 @@ Untuk menjalankan server pengembangan dengan *hot reload*:
 pnpm dev
 # atau: npm run dev
 ```
+## Login role
+
+Akun Demo Prototype:
+User Permanen: user@kopinusantara.id / user123
+
+Pelanggan: rian.pratama@mail.com / kopi123
+
+Admin: admin@kopinusantara.id / admin123

@@ -1,4 +1,4 @@
-export type Page = "home" | "catalog" | "product" | "cart" | "checkout" | "account";
+export type Page = "home" | "catalog" | "product" | "cart" | "checkout" | "account" | "login" | "register" | "admin";
 export type AccountTab =
   | "Dashboard"
   | "Langganan Saya"
@@ -24,6 +24,10 @@ export type Notice =
   | "plan_updated"
   | "logged_out"
   | "logged_in"
+  | "registered"
+  | "order_updated"
+  | "product_saved"
+  | "product_deleted"
   | "ship_early"
   | "address_saved"
   | "review_added"
@@ -84,6 +88,18 @@ export interface OrderSummary {
   total: number;
   shippingLabel: string;
   eta: string;
+  customerName?: string;
+}
+
+export interface UserAccount {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  password: string;
+  role: "customer" | "admin";
+  joinedAt: string;
+  subscriptionPlan?: string;
 }
 
 export const ASSET_BASE = "./assets/";
@@ -231,10 +247,62 @@ export const SUBSCRIPTION_PLANS: SubscriptionPlanOption[] = [
 ];
 
 export const INITIAL_ORDERS: OrderSummary[] = [
-  { id: "KKN-260912", date: "12 Sep 2026", status: "Dikirim", total: 512000, shippingLabel: "JNE Regular", eta: "15-16 Sep 2026" },
-  { id: "KKN-260812", date: "12 Agu 2026", status: "Selesai", total: 268000, shippingLabel: "JNE Regular", eta: "15 Agu 2026" },
-  { id: "KKN-260712", date: "12 Jul 2026", status: "Selesai", total: 149000, shippingLabel: "Gratis Ongkir", eta: "15 Jul 2026" },
-  { id: "KKN-260612", date: "12 Jun 2026", status: "Selesai", total: 149000, shippingLabel: "Gratis Ongkir", eta: "15 Jun 2026" },
+  { id: "KKN-260912", date: "12 Sep 2026", status: "Dikirim", total: 512000, shippingLabel: "JNE Regular", eta: "15-16 Sep 2026", customerName: "Rian Pratama" },
+  { id: "KKN-260812", date: "12 Agu 2026", status: "Selesai", total: 268000, shippingLabel: "JNE Regular", eta: "15 Agu 2026", customerName: "Siti Rahma" },
+  { id: "KKN-260712", date: "12 Jul 2026", status: "Selesai", total: 149000, shippingLabel: "Gratis Ongkir", eta: "15 Jul 2026", customerName: "Rian Pratama" },
+  { id: "KKN-260612", date: "12 Jun 2026", status: "Selesai", total: 149000, shippingLabel: "Gratis Ongkir", eta: "15 Jun 2026", customerName: "Budi Santoso" },
+];
+
+export const INITIAL_USERS: UserAccount[] = [
+  {
+    id: "usr-perm",
+    name: "Pelanggan Tetap",
+    email: "user@kopinusantara.id",
+    phone: "0812-3456-7890",
+    password: "user123",
+    role: "customer",
+    joinedAt: "01 Jan 2026",
+    subscriptionPlan: "Regular (Bulanan)",
+  },
+  {
+    id: "usr-1",
+    name: "Rian Pratama",
+    email: "rian.pratama@mail.com",
+    phone: "0812-6644-2210",
+    password: "kopi123",
+    role: "customer",
+    joinedAt: "10 Mei 2026",
+    subscriptionPlan: "Regular (Bulanan)",
+  },
+  {
+    id: "usr-2",
+    name: "Siti Rahma",
+    email: "siti.rahma@mail.com",
+    phone: "0813-7788-1122",
+    password: "kopi123",
+    role: "customer",
+    joinedAt: "22 Jun 2026",
+    subscriptionPlan: "Hemat (Bulanan)",
+  },
+  {
+    id: "usr-3",
+    name: "Budi Santoso",
+    email: "budi.santoso@mail.com",
+    phone: "0811-2233-4455",
+    password: "kopi123",
+    role: "customer",
+    joinedAt: "04 Agu 2026",
+    subscriptionPlan: "Rutin (3 Bulan)",
+  },
+  {
+    id: "usr-admin",
+    name: "Admin Nusantara",
+    email: "admin@kopinusantara.id",
+    phone: "0812-6644-2210",
+    password: "admin123",
+    role: "admin",
+    joinedAt: "01 Jan 2026",
+  },
 ];
 
 export const INITIAL_ADDRESSES: AddressItem[] = [

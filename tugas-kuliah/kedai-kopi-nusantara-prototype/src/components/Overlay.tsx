@@ -31,11 +31,27 @@ const TOAST_COPY: Record<Exclude<Notice, null>, { title: string; body: string }>
   },
   logged_out: {
     title: "Berhasil keluar",
-    body: "Kamu telah keluar dari akun Rian Pratama.",
+    body: "Kamu telah keluar dari akun.",
   },
   logged_in: {
     title: "Berhasil masuk",
-    body: "Selamat datang kembali, Rian Pratama.",
+    body: "Selamat datang kembali di Kedai Kopi Nusantara.",
+  },
+  registered: {
+    title: "Akun berhasil dibuat",
+    body: "Selamat datang! Akun pelangganmu sudah aktif.",
+  },
+  order_updated: {
+    title: "Status pesanan diperbarui",
+    body: "Perubahan status pesanan berhasil disimpan.",
+  },
+  product_saved: {
+    title: "Produk disimpan",
+    body: "Data katalog produk berhasil diperbarui.",
+  },
+  product_deleted: {
+    title: "Produk dihapus",
+    body: "Produk telah dihapus dari daftar katalog.",
   },
   ship_early: {
     title: "Pengiriman dipercepat",
