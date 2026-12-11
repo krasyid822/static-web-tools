@@ -298,6 +298,25 @@
       cursor: wait;
     }
 
+    .source-select {
+      padding: 0.7rem 0.9rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      transition: border-color var(--transition), transform var(--transition);
+    }
+
+    .source-select:hover,
+    .source-select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
     /* Status Banner */
     .status-banner {
       margin-bottom: 1.5rem;
@@ -865,6 +884,13 @@
         </button>
       </div>
 
+      <select id="source-select" class="source-select" aria-label="Pilih sumber daftar folder" title="Pilih sumber data (khusus localhost)" hidden>
+        <option value="merged">Sumber: Gabungan (API + Lokal)</option>
+        <option value="auto">Sumber: Auto (API → Fallback)</option>
+        <option value="github">Sumber: GitHub API</option>
+        <option value="fallback">Sumber: Daftar Lokal (Fallback)</option>
+      </select>
+
       <button id="refresh-btn" class="action-btn" type="button" title="Muat ulang daftar folder dari GitHub">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <polyline points="23 4 23 10 17 10"></polyline>
@@ -955,6 +981,7 @@
       const DEFAULT_OWNER = 'krasyid822';
       const DEFAULT_REPO = 'static-web-tools';
       const CACHE_KEY = 'swt_folders_cache_v1';
+      const SOURCE_MODE_KEY = 'swt_source_mode_root_v1';
       const CACHE_TTL_MS = 5 * 60 * 1000;
       const IGNORED_DIRS = new Set(['css', 'js', 'assets', '_site', 'node_modules']);
       const FALLBACK_FOLDERS = ['crop-image', 'document-converter', 'pwa-wrapper', 'record-screen', 'tugas-kuliah'];
@@ -974,6 +1001,7 @@
         searchInput: document.getElementById('search-input'),
         clearSearch: document.getElementById('clear-search'),
         refreshBtn: document.getElementById('refresh-btn'),
+        sourceSelect: document.getElementById('source-select'),
         projectCount: document.getElementById('project-count'),
         sourceIndicator: document.getElementById('source-indicator'),
         statusBanner: document.getElementById('status-banner'),
@@ -1294,23 +1322,87 @@
         renderProjects(filtered);
       }
 
+      function isLocalhost() {
+        const { protocol, hostname } = window.location;
+        return (
+          protocol === 'file:' ||
+          hostname === 'localhost' ||
+          hostname === '127.0.0.1' ||
+          hostname === '[::1]' ||
+          hostname === '0.0.0.0' ||
+          hostname.endsWith('.local')
+        );
+      }
+
+      const VALID_SOURCE_MODES = new Set(['merged', 'auto', 'github', 'fallback']);
+
+      function getSourceMode() {
+        if (!isLocalhost()) return 'auto';
+        try {
+          const saved = localStorage.getItem(SOURCE_MODE_KEY);
+          if (saved && VALID_SOURCE_MODES.has(saved)) return saved;
+        } catch {
+          // Ignore storage access errors
+        }
+        return 'merged';
+      }
+
+      function initSourceSelector() {
+        if (!elements.sourceSelect) return;
+        if (!isLocalhost()) {
+          elements.sourceSelect.hidden = true;
+          return;
+        }
+        elements.sourceSelect.hidden = false;
+        elements.sourceSelect.value = getSourceMode();
+      }
+
       async function loadDirectory(bypassCache = false) {
         const { owner, repo } = detectRepoInfo();
+        const mode = getSourceMode();
         elements.refreshBtn.disabled = true;
         elements.statusBanner.hidden = true;
 
         let folders = [];
         let sourceLabel = 'GitHub API';
 
-        try {
-          const result = await fetchFoldersFromGitHub(owner, repo, bypassCache);
-          folders = result.folders;
-          sourceLabel = result.source;
-        } catch {
+        if (mode === 'fallback') {
           folders = [...FALLBACK_FOLDERS];
           sourceLabel = 'Daftar Lokal (Fallback)';
-          elements.statusBanner.textContent = 'Tidak dapat terhubung ke GitHub API. Menampilkan daftar folder bawaan.';
-          elements.statusBanner.hidden = false;
+        } else if (mode === 'github') {
+          try {
+            const result = await fetchFoldersFromGitHub(owner, repo, bypassCache);
+            folders = result.folders;
+            sourceLabel = result.source;
+          } catch {
+            folders = [];
+            sourceLabel = 'GitHub API (Gagal)';
+            elements.statusBanner.textContent = 'Gagal memuat dari GitHub API. Coba ganti sumber ke Gabungan atau Daftar Lokal.';
+            elements.statusBanner.hidden = false;
+          }
+        } else if (mode === 'merged') {
+          try {
+            const result = await fetchFoldersFromGitHub(owner, repo, bypassCache);
+            folders = Array.from(new Set([...result.folders, ...FALLBACK_FOLDERS]))
+              .sort((a, b) => a.localeCompare(b));
+            sourceLabel = 'Gabungan (GitHub API + Lokal)';
+          } catch {
+            folders = [...FALLBACK_FOLDERS];
+            sourceLabel = 'Daftar Lokal (Fallback)';
+            elements.statusBanner.textContent = 'Tidak dapat terhubung ke GitHub API. Menampilkan daftar folder lokal.';
+            elements.statusBanner.hidden = false;
+          }
+        } else {
+          try {
+            const result = await fetchFoldersFromGitHub(owner, repo, bypassCache);
+            folders = result.folders;
+            sourceLabel = result.source;
+          } catch {
+            folders = [...FALLBACK_FOLDERS];
+            sourceLabel = 'Daftar Lokal (Fallback)';
+            elements.statusBanner.textContent = 'Tidak dapat terhubung ke GitHub API. Menampilkan daftar folder bawaan.';
+            elements.statusBanner.hidden = false;
+          }
         }
 
         const projects = await Promise.all(folders.map(fetchFolderMetadata));
@@ -1332,6 +1424,17 @@
           elements.searchInput.focus();
         });
         elements.refreshBtn.addEventListener('click', () => loadDirectory(true));
+        if (elements.sourceSelect) {
+          elements.sourceSelect.addEventListener('change', () => {
+            const mode = elements.sourceSelect.value;
+            try {
+              localStorage.setItem(SOURCE_MODE_KEY, mode);
+            } catch {
+              // Ignore storage access errors
+            }
+            loadDirectory(false);
+          });
+        }
         elements.previewModalClose.addEventListener('click', closePreviewModal);
         elements.previewModal.querySelectorAll('[data-close-preview]').forEach((el) => {
           el.addEventListener('click', closePreviewModal);
@@ -1352,6 +1455,7 @@
       }
 
       initTheme();
+      initSourceSelector();
       bindEvents();
       loadDirectory();
     })();
