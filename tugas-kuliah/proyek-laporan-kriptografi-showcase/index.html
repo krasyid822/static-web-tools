@@ -1,0 +1,1437 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portal Proyek Kriptografi: LFSR &amp; Trivium — TRPL Polmed</title>
+  <meta name="description" content="Portal proyek kriptografi stream cipher LFSR dan Trivium (TRPL Polmed): simulator interaktif di browser dan laporan lengkap dengan rumus matematika serta diagram." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Portal Proyek Kriptografi: LFSR &amp; Trivium — TRPL Polmed" />
+  <meta property="og:description" content="Portal proyek kriptografi stream cipher LFSR dan Trivium (TRPL Polmed): simulator interaktif di browser dan laporan lengkap dengan rumus matematika serta diagram." />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Portal Proyek Kriptografi: LFSR &amp; Trivium — TRPL Polmed" />
+  <meta name="twitter:description" content="Portal proyek kriptografi stream cipher LFSR dan Trivium (TRPL Polmed): simulator interaktif di browser dan laporan lengkap dengan rumus matematika serta diagram." />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Portal Proyek Kriptografi: LFSR & Trivium — TRPL Polmed",
+    "description": "Portal proyek kriptografi stream cipher LFSR dan Trivium (TRPL Polmed): simulator interaktif di browser dan laporan lengkap dengan rumus matematika serta diagram.",
+    "applicationCategory": "EducationalApplication",
+    "inLanguage": "id"
+  }
+  </script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #0b1220;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      min-height: 100vh;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    a:hover { text-decoration: underline; }
+
+    /* Header (Index Mode) */
+    .hero {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 2.25rem 1rem 2rem;
+      text-align: center;
+    }
+
+    .hero-badge {
+      display: inline-block;
+      padding: 0.25rem 0.75rem;
+      border-radius: 999px;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      background: rgba(56, 189, 248, 0.1);
+      color: var(--accent);
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      margin-bottom: 0.75rem;
+    }
+
+    .hero h1 {
+      margin: 0;
+      font-size: clamp(1.5rem, 3vw, 2.1rem);
+      color: #fff;
+      line-height: 1.25;
+    }
+
+    .hero p {
+      margin: 0.55rem auto 0;
+      max-width: 680px;
+      color: var(--muted);
+      font-size: 0.98rem;
+    }
+
+    /* Container */
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 1.75rem 1rem 3.5rem;
+    }
+
+    /* Index Grid */
+    .section-label {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin: 0 0 1rem;
+      font-weight: 600;
+    }
+
+    .index-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .index-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.4rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .index-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+      box-shadow: 0 10px 28px rgba(2, 6, 23, 0.45);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .card-kind {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.22rem 0.6rem;
+      border-radius: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .kind-app {
+      background: rgba(34, 197, 94, 0.14);
+      color: var(--accent-2);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+    }
+
+    .kind-doc {
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    .path-badge {
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      color: var(--muted);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 0.2rem 0.55rem;
+      border-radius: 6px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 100%;
+    }
+
+    .index-card h2 {
+      margin: 0 0 0.5rem;
+      font-size: 1.2rem;
+      color: #fff;
+    }
+
+    .index-card p {
+      margin: 0 0 1.25rem;
+      color: var(--muted);
+      font-size: 0.94rem;
+    }
+
+    .card-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.58rem 1rem;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+      text-decoration: none;
+    }
+
+    .btn:hover {
+      border-color: var(--accent);
+      color: #fff;
+      text-decoration: none;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+    }
+
+    .btn-primary:hover {
+      background: #7dd3fc;
+      border-color: #7dd3fc;
+      color: #0f172a;
+    }
+
+    .meta-footer {
+      margin-top: 2rem;
+      padding: 1rem 1.25rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--muted);
+      font-size: 0.88rem;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    /* Sticky Topbar (Markdown Reader Mode) */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      transition: transform 0.24s ease;
+    }
+
+    .topbar-menu-btn,
+    .topbar-back-mobile {
+      display: none;
+      flex-shrink: 0;
+    }
+
+    .topbar-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0.75rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .breadcrumb {
+      font-family: var(--mono);
+      font-size: 0.84rem;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 0.35rem 0.65rem;
+      border-radius: 8px;
+      overflow-wrap: anywhere;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    /* Reader Layout */
+    .reader-layout {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 1.5rem 1rem 3.5rem;
+      display: grid;
+      grid-template-columns: 260px minmax(0, 1fr);
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    .toc-panel {
+      position: sticky;
+      top: 4.5rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem;
+      max-height: calc(100vh - 5.5rem);
+      overflow-y: auto;
+    }
+
+    .toc-title {
+      margin: 0 0 0.75rem;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .toc-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .toc-list a {
+      display: block;
+      font-size: 0.86rem;
+      color: var(--muted);
+      padding: 0.22rem 0.45rem;
+      border-radius: 6px;
+      line-height: 1.35;
+    }
+
+    .toc-list a:hover {
+      color: #fff;
+      background: rgba(56, 189, 248, 0.1);
+      text-decoration: none;
+    }
+
+    .toc-list li.toc-h3 a {
+      padding-left: 1.15rem;
+      font-size: 0.82rem;
+    }
+
+    .md-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 2rem clamp(1.1rem, 3vw, 2.4rem);
+      min-width: 0;
+    }
+
+    /* Markdown Typography */
+    .markdown-body {
+      color: var(--text);
+      font-size: 1rem;
+      line-height: 1.72;
+      overflow-wrap: break-word;
+    }
+
+    .markdown-body p,
+    .markdown-body li,
+    .markdown-body blockquote {
+      text-align: justify;
+      text-justify: inter-word;
+    }
+
+    .markdown-body h1,
+    .markdown-body h2,
+    .markdown-body h3,
+    .markdown-body h4 {
+      color: #fff;
+      line-height: 1.3;
+      scroll-margin-top: 4.75rem;
+    }
+
+    .markdown-body h1 {
+      font-size: clamp(1.55rem, 2.8vw, 2rem);
+      margin-top: 0;
+      padding-bottom: 0.65rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .markdown-body h2 {
+      font-size: 1.38rem;
+      margin-top: 2.1rem;
+      padding-bottom: 0.4rem;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.7);
+      color: var(--accent);
+    }
+
+    .markdown-body h3 {
+      font-size: 1.12rem;
+      margin-top: 1.5rem;
+      color: #e2e8f0;
+    }
+
+    .markdown-body hr {
+      border: 0;
+      border-top: 1px solid var(--border);
+      margin: 1.75rem 0;
+    }
+
+    .markdown-body blockquote {
+      margin: 1rem 0;
+      padding: 0.75rem 1rem;
+      border-left: 4px solid var(--accent);
+      background: rgba(15, 23, 42, 0.55);
+      border-radius: 0 8px 8px 0;
+      color: #cbd5e1;
+    }
+
+    .markdown-body code {
+      font-family: var(--mono);
+      font-size: 0.88em;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 0.14rem 0.38rem;
+      border-radius: 5px;
+      color: #7dd3fc;
+    }
+
+    .markdown-body pre {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+      overflow-x: auto;
+      line-height: 1.5;
+    }
+
+    .markdown-body pre code {
+      background: transparent;
+      border: 0;
+      padding: 0;
+      color: #e2e8f0;
+      font-size: 0.88rem;
+    }
+
+    .markdown-body table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1.1rem 0;
+      display: block;
+      overflow-x: auto;
+      font-size: 0.92rem;
+    }
+
+    .markdown-body th,
+    .markdown-body td {
+      border: 1px solid var(--border);
+      padding: 0.55rem 0.75rem;
+      text-align: left;
+    }
+
+    .markdown-body th {
+      background: var(--surface-2);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .markdown-body tr:nth-child(even) td {
+      background: rgba(15, 23, 42, 0.35);
+    }
+
+    .markdown-body .mermaid {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+      margin: 1.25rem 0;
+      overflow-x: auto;
+      text-align: center;
+    }
+
+    /* Sorot fisika pegas saat klik sitasi (#ref-*) */
+    .markdown-body li:has(> a[id^="ref-"]) {
+      scroll-margin-top: 5.5rem;
+      border-radius: 8px;
+      padding: 0.35rem 0.6rem;
+      margin-left: -0.6rem;
+      transition: background-color 0.3s ease;
+    }
+
+    .markdown-body .ref-highlight {
+      animation: ref-spring-highlight 1.8s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    @keyframes ref-spring-highlight {
+      0% {
+        transform: translateX(0) scale(1);
+        background-color: rgba(56, 189, 248, 0.05);
+        box-shadow: inset 0 0 0 var(--accent), 0 0 0 rgba(56, 189, 248, 0);
+      }
+      18% {
+        transform: translateX(6px) scale(1.015);
+        background-color: rgba(56, 189, 248, 0.24);
+        box-shadow: inset 3px 0 0 var(--accent), 0 0 18px rgba(56, 189, 248, 0.22);
+      }
+      38% {
+        transform: translateX(-2px) scale(1.004);
+        background-color: rgba(56, 189, 248, 0.2);
+        box-shadow: inset 3px 0 0 var(--accent), 0 0 14px rgba(56, 189, 248, 0.16);
+      }
+      55% {
+        transform: translateX(0) scale(1);
+        background-color: rgba(56, 189, 248, 0.16);
+        box-shadow: inset 3px 0 0 var(--accent), 0 0 10px rgba(56, 189, 248, 0.1);
+      }
+      100% {
+        transform: translateX(0) scale(1);
+        background-color: transparent;
+        box-shadow: inset 0 0 0 transparent, 0 0 0 transparent;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .markdown-body .ref-highlight {
+        animation: none;
+        background-color: rgba(56, 189, 248, 0.2);
+        box-shadow: inset 3px 0 0 var(--accent);
+      }
+    }
+
+    .status-box {
+      padding: 1.15rem 1.25rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+    }
+
+    .status-box.error {
+      border-color: rgba(239, 68, 68, 0.5);
+      background: rgba(239, 68, 68, 0.08);
+      color: #fecaca;
+    }
+
+    .status-box code {
+      font-family: var(--mono);
+      background: rgba(15, 23, 42, 0.8);
+      padding: 0.15rem 0.4rem;
+      border-radius: 4px;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Boot Progress Bar Module (tampil langsung sebelum CDN selesai dimuat) */
+    #boot-loader {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      transition: opacity 0.25s ease, visibility 0.25s ease;
+    }
+
+    #boot-loader.is-done {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .boot-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.4rem 1.5rem;
+      box-shadow: 0 12px 32px rgba(2, 6, 23, 0.5);
+    }
+
+    .boot-title {
+      margin: 0 0 0.35rem;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    #boot-status {
+      margin: 0 0 0.9rem;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .boot-track {
+      width: 100%;
+      height: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    #boot-progress-fill {
+      height: 100%;
+      width: 25%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width 0.25s ease;
+    }
+
+    @media (max-width: 900px) {
+      .reader-layout {
+        grid-template-columns: 1fr;
+      }
+      .toc-panel {
+        position: static;
+        max-height: none;
+      }
+    }
+
+    @media (max-width: 900px), (orientation: portrait) and (max-width: 1024px) {
+      .topbar.topbar-hidden {
+        transform: translateY(-100%);
+      }
+
+      .topbar-inner {
+        flex-wrap: nowrap;
+        position: relative;
+      }
+
+      .topbar-left {
+        flex: 1;
+        min-width: 0;
+        flex-wrap: nowrap;
+      }
+
+      .breadcrumb {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .topbar-menu-btn,
+      .topbar-back-mobile {
+        display: inline-flex;
+      }
+
+      .topbar-back-desktop {
+        display: none;
+      }
+
+      .topbar-right {
+        display: none;
+      }
+
+      .topbar-right.is-open {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        position: absolute;
+        top: calc(100% + 0.4rem);
+        left: 1rem;
+        right: 1rem;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 0.65rem;
+        box-shadow: 0 12px 28px rgba(2, 6, 23, 0.55);
+        z-index: 50;
+      }
+
+      .topbar-right.is-open .btn {
+        width: 100%;
+        justify-content: center;
+      }
+    }
+
+    @media print {
+      @page {
+        margin: 1.5cm;
+      }
+
+      body {
+        background: #ffffff;
+        color: #111827;
+        font-size: 11pt;
+        line-height: 1.55;
+      }
+
+      .topbar,
+      .toc-panel,
+      .card-actions,
+      .btn,
+      #boot-loader {
+        display: none !important;
+      }
+
+      .reader-layout {
+        display: block;
+        max-width: none;
+        margin: 0;
+        padding: 0;
+      }
+
+      .md-card,
+      .index-card {
+        background: #ffffff;
+        border: 0;
+        border-radius: 0;
+        padding: 0;
+        box-shadow: none;
+      }
+
+      .markdown-body {
+        color: #111827;
+      }
+
+      .markdown-body h1,
+      .markdown-body h2,
+      .markdown-body h3,
+      .markdown-body h4 {
+        color: #0f172a;
+        border-color: #cbd5e1;
+        break-after: avoid;
+      }
+
+      .markdown-body a {
+        color: #0369a1;
+        text-decoration: underline;
+      }
+
+      .markdown-body blockquote {
+        background: #f8fafc;
+        border-left-color: #64748b;
+        color: #1e293b;
+        break-inside: avoid;
+      }
+
+      .markdown-body code {
+        background: #f8fafc;
+        border-color: #cbd5e1;
+        color: #0f172a;
+      }
+
+      .markdown-body pre {
+        background: #f8fafc;
+        border-color: #cbd5e1;
+        white-space: pre-wrap;
+        word-break: break-word;
+        overflow: visible;
+        break-inside: avoid;
+      }
+
+      .markdown-body pre code {
+        color: #0f172a;
+      }
+
+      .markdown-body table {
+        display: table;
+        width: 100%;
+        overflow: visible;
+      }
+
+      .markdown-body th,
+      .markdown-body td {
+        border-color: #cbd5e1;
+        color: #111827;
+      }
+
+      .markdown-body th {
+        background: #f8fafc;
+        color: #0f172a;
+      }
+
+      .markdown-body tr {
+        break-inside: avoid;
+      }
+
+      .markdown-body tr:nth-child(even) td {
+        background: #f8fafc;
+      }
+
+      .markdown-body .mermaid {
+        background: #ffffff;
+        border-color: #cbd5e1;
+        overflow: visible;
+        break-inside: avoid;
+      }
+
+      .markdown-body .mermaid svg {
+        max-width: 100% !important;
+        height: auto !important;
+      }
+
+      .markdown-body .mermaid svg .node rect,
+      .markdown-body .mermaid svg .node circle,
+      .markdown-body .mermaid svg .node ellipse,
+      .markdown-body .mermaid svg .node polygon,
+      .markdown-body .mermaid svg .node path {
+        fill: #f8fafc !important;
+        stroke: #334155 !important;
+      }
+
+      .markdown-body .mermaid svg .cluster rect {
+        fill: #f1f5f9 !important;
+        stroke: #64748b !important;
+      }
+
+      .markdown-body .mermaid svg .label,
+      .markdown-body .mermaid svg .nodeLabel,
+      .markdown-body .mermaid svg .cluster-label,
+      .markdown-body .mermaid svg .edgeLabel,
+      .markdown-body .mermaid svg text,
+      .markdown-body .mermaid svg tspan,
+      .markdown-body .mermaid svg foreignObject div,
+      .markdown-body .mermaid svg foreignObject span,
+      .markdown-body .mermaid svg foreignObject p {
+        color: #0f172a !important;
+        fill: #0f172a !important;
+      }
+
+      .markdown-body .mermaid svg .edgeLabel rect,
+      .markdown-body .mermaid svg .edgeLabel span,
+      .markdown-body .mermaid svg .edgeLabel p {
+        background-color: #ffffff !important;
+        fill: #ffffff !important;
+      }
+
+      .markdown-body .mermaid svg .edgePath .path,
+      .markdown-body .mermaid svg .flowchart-link,
+      .markdown-body .mermaid svg line {
+        stroke: #334155 !important;
+      }
+
+      .markdown-body .mermaid svg .marker,
+      .markdown-body .mermaid svg marker path {
+        fill: #334155 !important;
+        stroke: #334155 !important;
+      }
+
+      .markdown-body .ref-highlight {
+        animation: none !important;
+        background-color: transparent !important;
+        box-shadow: none !important;
+        transform: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- MODUL PROGRESS BAR AWAL -->
+  <div id="boot-loader" role="status" aria-live="polite" aria-label="Memuat halaman">
+    <div class="boot-card">
+      <p class="boot-title">Portal Kriptografi: LFSR &amp; Trivium</p>
+      <p id="boot-status">Memuat modul antarmuka...</p>
+      <div class="boot-track">
+        <div id="boot-progress-fill"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODE 1: INDEX PORTAL -->
+  <div id="index-view" class="hidden">
+    <header class="hero">
+      <div class="hero-badge">Kriptografi • D-4 TRPL Politeknik Negeri Medan • 2026</div>
+      <h1>Portal Proyek: LFSR &amp; Trivium (<em>Stream Cipher</em>)</h1>
+      <p>
+        Indeks utama menuju simulator interaktif dan laporan lengkap Topik No. 18 (LFSR &amp; Trivium).
+        Setiap halaman memiliki kedalaman URL path masing-masing.
+      </p>
+    </header>
+
+    <main class="container">
+      <p class="section-label">Daftar Halaman Terindeks</p>
+      <section id="index-grid" class="index-grid" aria-label="Daftar halaman proyek"></section>
+
+      <footer class="meta-footer">
+        <span><strong>Penulis:</strong> Rasyid Kurniawan</span>
+        <span><strong>Dosen Pengampu:</strong> Donny Sanjaya, M.Kom.</span>
+        <span><strong>Mode:</strong> Perender Markdown Otomatis + Indeks Statis</span>
+      </footer>
+    </main>
+  </div>
+
+  <!-- MODE 2: MARKDOWN RENDERER -->
+  <div id="reader-view" class="hidden">
+    <nav class="topbar" aria-label="Navigasi dokumen">
+      <div class="topbar-inner">
+        <div class="topbar-left">
+          <a class="btn topbar-back-desktop" href="./">Kembali ke Indeks</a>
+          <span id="breadcrumb" class="breadcrumb"></span>
+        </div>
+        <button type="button" id="topbar-menu-btn" class="btn topbar-menu-btn" aria-label="Menu navigasi" aria-expanded="false" aria-controls="topbar-actions">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+        <div id="topbar-actions" class="topbar-right">
+          <a class="btn topbar-back-mobile" href="./">Kembali ke Indeks</a>
+          <button type="button" id="print-btn" class="btn" title="Cetak / Simpan PDF (Ctrl+P)" aria-label="Cetak dokumen">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 6 2 18 2 18 9"></polyline>
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+              <rect x="6" y="14" width="12" height="8"></rect>
+            </svg>
+            Cetak
+          </button>
+          <a class="btn" href="./docs/index.html">Buka Simulator</a>
+          <a id="raw-link" class="btn" href="#" target="_blank" rel="noopener noreferrer">Lihat Raw .md</a>
+        </div>
+      </div>
+    </nav>
+
+    <div class="reader-layout">
+      <aside id="toc-panel" class="toc-panel hidden" aria-label="Daftar isi">
+        <p class="toc-title">Daftar Isi</p>
+        <ul id="toc-list" class="toc-list"></ul>
+      </aside>
+
+      <main class="md-card">
+        <article id="md-content" class="markdown-body">
+          <div class="status-box">Memuat dokumen Markdown...</div>
+        </article>
+      </main>
+    </div>
+  </div>
+
+  <!-- CDN Dependencies -->
+  <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js" crossorigin="anonymous"></script>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /**
+       * Konfigurasi halaman yang diindeks di root.
+       * Masing-masing memiliki kedalaman URL path sendiri.
+       */
+      const INDEX_PAGES = [
+        {
+          title: "Simulator Interaktif LFSR & Trivium",
+          kind: "Aplikasi Web",
+          kindClass: "kind-app",
+          pathLabel: "/docs/index.html",
+          href: "./docs/index.html",
+          description:
+            "Demo interaktif di browser untuk mensimulasikan pergeseran bit LFSR 4-bit (x^4 + x + 1) dan pembangkitan keystream Trivium 288-bit.",
+          cta: "Buka Simulator"
+        },
+        {
+          title: "Laporan Utama: LFSR & Trivium",
+          kind: "Dokumen Markdown",
+          kindClass: "kind-doc",
+          pathLabel: "/laporan/laporan-lfsr-trivium.md",
+          href: "./?file=laporan/laporan-lfsr-trivium.md",
+          description:
+            "Laporan lengkap 6 bagian wajib (sejarah, cara kerja, pseudocode, simulasi manual, analisis serangan, dan penerapan nyata) yang dirender otomatis ke HTML.",
+          cta: "Baca Laporan"
+        }
+      ];
+
+      const indexView = document.getElementById("index-view");
+      const readerView = document.getElementById("reader-view");
+      const indexGrid = document.getElementById("index-grid");
+      const breadcrumb = document.getElementById("breadcrumb");
+      const rawLink = document.getElementById("raw-link");
+      const tocPanel = document.getElementById("toc-panel");
+      const tocList = document.getElementById("toc-list");
+      const mdContent = document.getElementById("md-content");
+      const printBtn = document.getElementById("print-btn");
+      const topbar = document.querySelector(".topbar");
+      const topbarMenuBtn = document.getElementById("topbar-menu-btn");
+      const topbarActions = document.getElementById("topbar-actions");
+
+      function closeTopbarMenu() {
+        if (!topbarActions || !topbarMenuBtn) return;
+        topbarActions.classList.remove("is-open");
+        topbarMenuBtn.setAttribute("aria-expanded", "false");
+      }
+
+      if (topbarMenuBtn && topbarActions) {
+        topbarMenuBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const isOpen = topbarActions.classList.toggle("is-open");
+          topbarMenuBtn.setAttribute("aria-expanded", String(isOpen));
+        });
+
+        topbarActions.addEventListener("click", () => {
+          closeTopbarMenu();
+        });
+
+        document.addEventListener("click", (e) => {
+          if (topbar && !topbar.contains(e.target)) {
+            closeTopbarMenu();
+          }
+        });
+      }
+
+      const portraitQuery = window.matchMedia("(max-width: 900px), (orientation: portrait) and (max-width: 1024px)");
+      let lastScrollY = window.scrollY;
+      window.addEventListener("scroll", () => {
+        if (!topbar) return;
+        if (!portraitQuery.matches) {
+          topbar.classList.remove("topbar-hidden");
+          lastScrollY = window.scrollY;
+          return;
+        }
+        const currentY = window.scrollY;
+        const delta = currentY - lastScrollY;
+        if (currentY <= 24 || delta < -6) {
+          topbar.classList.remove("topbar-hidden");
+        } else if (currentY > 64 && delta > 6) {
+          topbar.classList.add("topbar-hidden");
+          closeTopbarMenu();
+        }
+        lastScrollY = currentY;
+      }, { passive: true });
+      const bootLoader = document.getElementById("boot-loader");
+      const bootStatus = document.getElementById("boot-status");
+      const bootProgressFill = document.getElementById("boot-progress-fill");
+
+      function setBootProgress(percent, message) {
+        if (bootProgressFill) bootProgressFill.style.width = `${percent}%`;
+        if (bootStatus && message) bootStatus.textContent = message;
+      }
+
+      function hideBootLoader() {
+        if (!bootLoader) return;
+        bootLoader.classList.add("is-done");
+      }
+
+      setBootProgress(60, "Menyiapkan tampilan...");
+
+      async function renderMermaidDiagrams(theme) {
+        if (typeof window.mermaid === "undefined") return;
+        const nodes = mdContent.querySelectorAll(".mermaid");
+        if (nodes.length === 0) return;
+
+        nodes.forEach((el) => {
+          if (el.dataset.mermaidSrc) {
+            el.removeAttribute("data-processed");
+            el.textContent = el.dataset.mermaidSrc;
+          }
+        });
+
+        window.mermaid.initialize({
+          startOnLoad: false,
+          theme
+        });
+        await window.mermaid.run({ nodes });
+      }
+
+      if (printBtn) {
+        printBtn.addEventListener("click", () => {
+          window.print();
+        });
+      }
+
+      function escapeHtml(str) {
+        return str
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      /**
+       * Validasi ketat path file Markdown:
+       * hanya path relatif lokal berakhiran .md, tanpa "..", tanpa skema URL.
+       */
+      function validateMdPath(rawPath) {
+        if (!rawPath || typeof rawPath !== "string") return null;
+        let cleaned = rawPath.trim().replace(/^\/+/, "");
+        if (!cleaned) return null;
+        if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(cleaned)) return null;
+        if (cleaned.includes("..") || cleaned.includes("\\")) return null;
+        if (!/\.md$/i.test(cleaned)) return null;
+        return cleaned;
+      }
+
+      function getRequestedFile() {
+        const params = new URLSearchParams(window.location.search);
+        const queryFile = params.get("file");
+        if (queryFile) return queryFile;
+
+        const hash = window.location.hash || "";
+        if (hash.startsWith("#/")) {
+          return hash.slice(2).split("#")[0];
+        }
+        return null;
+      }
+
+      function renderIndex() {
+        document.title = "Portal Proyek Kriptografi: LFSR & Trivium — TRPL Polmed";
+        readerView.classList.add("hidden");
+        indexView.classList.remove("hidden");
+
+        indexGrid.innerHTML = INDEX_PAGES.map((item) => `
+          <article class="index-card">
+            <div>
+              <div class="card-top">
+                <span class="card-kind ${escapeHtml(item.kindClass)}">${escapeHtml(item.kind)}</span>
+                <span class="path-badge" title="${escapeHtml(item.pathLabel)}">${escapeHtml(item.pathLabel)}</span>
+              </div>
+              <h2>${escapeHtml(item.title)}</h2>
+              <p>${escapeHtml(item.description)}</p>
+            </div>
+            <div class="card-actions">
+              <a class="btn btn-primary" href="${escapeHtml(item.href)}">${escapeHtml(item.cta)} &rarr;</a>
+            </div>
+          </article>
+        `).join("");
+
+        setBootProgress(100, "Siap");
+        hideBootLoader();
+      }
+
+      /**
+       * Lindungi ekspresi matematika ($...$ dan $$...$$) di luar fenced code block
+       * sebelum diproses marked.parse(), agar karakter "_" tidak diubah menjadi <em>.
+       */
+      function protectMath(markdownText) {
+        const mathStore = [];
+        const segments = markdownText.split(/(```[\s\S]*?```)/g);
+
+        const processed = segments
+          .map((seg, idx) => {
+            // Indeks ganjil adalah fenced code block -> jangan sentuh
+            if (idx % 2 === 1) return seg;
+
+            // 1. Display math $$...$$
+            let out = seg.replace(/\$\$([\s\S]+?)\$\$/g, (match) => {
+              const token = `@@MATH_BLOCK_${mathStore.length}@@`;
+              mathStore.push(match);
+              return token;
+            });
+
+            // 2. Inline math $...$ (tidak diawali/diikuti spasi kosong berlebih, satu baris)
+            out = out.replace(/\$([^\n$]+?)\$/g, (match) => {
+              const token = `@@MATH_INLINE_${mathStore.length}@@`;
+              mathStore.push(match);
+              return token;
+            });
+
+            return out;
+          })
+          .join("");
+
+        return { processed, mathStore };
+      }
+
+      function restoreMath(html, mathStore) {
+        return html.replace(/@@MATH_(?:BLOCK|INLINE)_(\d+)@@/g, (_, idx) => {
+          const rawMath = mathStore[Number(idx)] || "";
+          return escapeHtml(rawMath);
+        });
+      }
+
+      function slugify(text) {
+        return text
+          .toLowerCase()
+          .trim()
+          .replace(/[^\w\s-]/g, "")
+          .replace(/\s+/g, "-")
+          .replace(/-+/g, "-");
+      }
+
+      function buildTocAndAnchors() {
+        const headings = mdContent.querySelectorAll("h2, h3");
+        const usedIds = new Set();
+        const items = [];
+
+        headings.forEach((h) => {
+          let base = slugify(h.textContent || "bagian") || "bagian";
+          let id = base;
+          let counter = 2;
+          while (usedIds.has(id)) {
+            id = `${base}-${counter++}`;
+          }
+          usedIds.add(id);
+          h.id = id;
+
+          items.push({
+            id,
+            text: h.textContent || "",
+            level: h.tagName.toLowerCase()
+          });
+        });
+
+        if (items.length === 0) {
+          tocPanel.classList.add("hidden");
+          tocList.innerHTML = "";
+          return;
+        }
+
+        tocList.innerHTML = items
+          .map(
+            (item) =>
+              `<li class="toc-${item.level}"><a href="#${escapeHtml(item.id)}">${escapeHtml(item.text)}</a></li>`
+          )
+          .join("");
+        tocPanel.classList.remove("hidden");
+      }
+
+      function resolveRelativePath(baseFile, targetHref) {
+        const baseDir = baseFile.includes("/") ? baseFile.slice(0, baseFile.lastIndexOf("/") + 1) : "";
+        const combined = (baseDir + targetHref).split("/");
+        const stack = [];
+        for (const part of combined) {
+          if (!part || part === ".") continue;
+          if (part === "..") {
+            if (stack.length === 0) return null;
+            stack.pop();
+          } else {
+            stack.push(part);
+          }
+        }
+        return stack.join("/");
+      }
+
+      function highlightReference(refId) {
+        if (!refId) return;
+        const anchor = document.getElementById(refId);
+        if (!anchor) return;
+        const target = anchor.closest("li") || anchor;
+
+        target.scrollIntoView({ behavior: "smooth", block: "center" });
+        target.classList.remove("ref-highlight");
+        void target.offsetWidth;
+        target.classList.add("ref-highlight");
+
+        window.clearTimeout(target._refHighlightTimer);
+        target._refHighlightTimer = window.setTimeout(() => {
+          target.classList.remove("ref-highlight");
+        }, 1850);
+      }
+
+      mdContent.addEventListener("click", (event) => {
+        const link = event.target.closest('a[href^="#ref-"]');
+        if (!link) return;
+        event.preventDefault();
+        const refId = link.getAttribute("href").slice(1);
+        history.replaceState(null, "", `#${refId}`);
+        highlightReference(refId);
+      });
+
+      function rewriteRelativeLinks(currentFile) {
+        const links = mdContent.querySelectorAll("a[href]");
+        links.forEach((a) => {
+          const href = a.getAttribute("href") || "";
+          if (
+            href.startsWith("#") ||
+            /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(href)
+          ) {
+            return;
+          }
+
+          const [pathPart, hashPart] = href.split("#");
+          if (/\.md$/i.test(pathPart)) {
+            const resolved = resolveRelativePath(currentFile, pathPart);
+            if (resolved && validateMdPath(resolved)) {
+              const newHref = `./?file=${encodeURIComponent(resolved)}${hashPart ? "#" + hashPart : ""}`;
+              a.setAttribute("href", newHref);
+            }
+          }
+        });
+      }
+
+      async function renderMarkdown(rawRequested) {
+        indexView.classList.add("hidden");
+        readerView.classList.remove("hidden");
+        tocPanel.classList.add("hidden");
+
+        const validPath = validateMdPath(rawRequested);
+        if (!validPath) {
+          breadcrumb.textContent = "Path tidak valid";
+          rawLink.classList.add("hidden");
+          mdContent.innerHTML = `
+            <div class="status-box error">
+              <strong>Path Markdown tidak valid.</strong><br />
+              Hanya file lokal relatif berakhiran <code>.md</code> yang diizinkan.
+              <br /><br />
+              <a class="btn" href="./">Kembali ke Indeks</a>
+            </div>
+          `;
+          setBootProgress(100, "Selesai");
+          hideBootLoader();
+          return;
+        }
+
+        breadcrumb.textContent = validPath.split("/").join(" / ");
+        rawLink.classList.remove("hidden");
+        rawLink.setAttribute("href", `./${validPath}`);
+        mdContent.innerHTML = `<div class="status-box">Memuat <code>${escapeHtml(validPath)}</code>...</div>`;
+        setBootProgress(75, "Mengunduh dokumen Markdown...");
+
+        if (window.location.protocol === "file:") {
+          mdContent.innerHTML = `
+            <div class="status-box error">
+              <strong>Tidak dapat memuat file Markdown melalui protokol <code>file://</code>.</strong><br />
+              Browser memblokir <code>fetch()</code> pada <code>file://</code>. Jalankan server HTTP lokal dari direktori root proyek, misalnya:<br /><br />
+              <code>python3 -m http.server 8000</code><br /><br />
+              Lalu buka <code>http://localhost:8000/?file=${escapeHtml(validPath)}</code>.
+            </div>
+          `;
+          setBootProgress(100, "Selesai");
+          hideBootLoader();
+          return;
+        }
+
+        try {
+          const response = await fetch(`./${validPath}?v=${Date.now()}`, { cache: "no-store" });
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status} (${response.statusText})`);
+          }
+          const mdText = await response.text();
+          setBootProgress(90, "Merender rumus & diagram...");
+
+          if (typeof window.marked === "undefined" || typeof window.DOMPurify === "undefined") {
+            throw new Error("Library marked/DOMPurify gagal dimuat dari CDN.");
+          }
+
+          const { processed, mathStore } = protectMath(mdText);
+
+          window.marked.setOptions({
+            gfm: true,
+            breaks: false
+          });
+
+          const unsafeHtml = window.marked.parse(processed);
+          const safeHtml = window.DOMPurify.sanitize(unsafeHtml, {
+            USE_PROFILES: { html: true }
+          });
+
+          mdContent.innerHTML = restoreMath(safeHtml, mathStore);
+
+          // Set judul halaman dari H1 jika ada
+          const firstH1 = mdContent.querySelector("h1");
+          if (firstH1 && firstH1.textContent) {
+            document.title = `${firstH1.textContent.trim()} — Portal Kriptografi`;
+          } else {
+            document.title = `${validPath} — Portal Kriptografi`;
+          }
+
+          // Ubah blok kode mermaid menjadi div.mermaid sebelum render
+          const mermaidBlocks = mdContent.querySelectorAll("pre > code.language-mermaid");
+          mermaidBlocks.forEach((codeEl) => {
+            const pre = codeEl.parentElement;
+            const src = codeEl.textContent || "";
+            const div = document.createElement("div");
+            div.className = "mermaid";
+            div.dataset.mermaidSrc = src;
+            div.textContent = src;
+            pre.replaceWith(div);
+          });
+
+          if (mermaidBlocks.length > 0) {
+            await renderMermaidDiagrams("dark");
+          }
+
+          if (typeof window.renderMathInElement === "function") {
+            window.renderMathInElement(mdContent, {
+              delimiters: [
+                { left: "$$", right: "$$", display: true },
+                { left: "$", right: "$", display: false }
+              ],
+              throwOnError: false
+            });
+          }
+
+          buildTocAndAnchors();
+          rewriteRelativeLinks(validPath);
+
+          // Scroll ke hash anchor jika ada
+          if (window.location.hash && !window.location.hash.startsWith("#/")) {
+            const hashId = window.location.hash.slice(1);
+            if (hashId.startsWith("ref-")) {
+              highlightReference(hashId);
+            } else {
+              const target = document.getElementById(hashId);
+              if (target) target.scrollIntoView();
+            }
+          }
+        } catch (err) {
+          mdContent.innerHTML = `
+            <div class="status-box error">
+              <strong>Gagal memuat dokumen:</strong> <code>${escapeHtml(validPath)}</code><br />
+              Detail: ${escapeHtml(err && err.message ? err.message : String(err))}
+            </div>
+          `;
+        } finally {
+          setBootProgress(100, "Siap");
+          hideBootLoader();
+        }
+      }
+
+      function route() {
+        const requested = getRequestedFile();
+        if (requested) {
+          renderMarkdown(requested);
+        } else {
+          renderIndex();
+        }
+      }
+
+      window.addEventListener("popstate", route);
+      window.addEventListener("hashchange", () => {
+        if (window.location.hash && window.location.hash.startsWith("#ref-")) {
+          highlightReference(window.location.hash.slice(1));
+          return;
+        }
+        route();
+      });
+      route();
+    })();
+  </script>
+</body>
+</html>

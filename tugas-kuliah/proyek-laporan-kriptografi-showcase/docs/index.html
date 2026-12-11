@@ -1,0 +1,3763 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulator Stream Cipher: LFSR &amp; Trivium — TRPL Polmed</title>
+  <meta name="description" content="Simulator interaktif stream cipher LFSR 4-bit dan Trivium 288-bit di browser untuk pembelajaran kriptografi TRPL Polmed." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Simulator Stream Cipher: LFSR &amp; Trivium — TRPL Polmed" />
+  <meta property="og:description" content="Simulator interaktif stream cipher LFSR 4-bit dan Trivium 288-bit di browser untuk pembelajaran kriptografi TRPL Polmed." />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #0b1220;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --warn: #f59e0b;
+      --purple: #a855f7;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 1.5rem 1rem;
+      text-align: center;
+    }
+    header h1 { margin: 0; font-size: 1.65rem; color: #fff; }
+    header p { margin: 0.35rem 0 0; color: var(--muted); font-size: 0.95rem; }
+    .container {
+      max-width: 1050px;
+      margin: 1.5rem auto;
+      padding: 0 1rem 3rem;
+    }
+    .tabs {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1.25rem;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      padding: 0.65rem 1.2rem;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.95rem;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .tab-btn:hover { color: #fff; border-color: #475569; }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+    }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+      margin-bottom: 1.25rem;
+    }
+    .card h2 {
+      margin-top: 0;
+      font-size: 1.15rem;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: flex-end;
+      margin-bottom: 1rem;
+    }
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    input[type="text"] {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.55rem 0.75rem;
+      border-radius: 8px;
+      font-family: var(--mono);
+      font-size: 0.95rem;
+    }
+    input[type="range"] {
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    button.btn {
+      padding: 0.55rem 1rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #334155;
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+    button.btn:hover { filter: brightness(1.1); }
+    button.btn:active { transform: scale(0.97); }
+    button.btn.primary { background: var(--accent); color: #0f172a; border-color: var(--accent); }
+    button.btn.success { background: var(--accent-2); color: #052e16; border-color: var(--accent-2); }
+    button.btn.warn { background: var(--warn); color: #451a03; border-color: var(--warn); }
+    .sim-canvas-wrap {
+      position: relative;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 0.9rem;
+    }
+    .sim-canvas-wrap canvas {
+      display: block;
+      width: 100%;
+    }
+    .hud-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.45rem 0.85rem;
+      background: rgba(15, 23, 42, 0.85);
+      border-bottom: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--muted);
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.15rem 0.55rem;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+    .hud-pill.live {
+      background: rgba(34, 197, 94, 0.15);
+      color: var(--accent-2);
+      border-color: rgba(34, 197, 94, 0.3);
+    }
+    .causal-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 0.45rem;
+      padding: 0.45rem 0.85rem;
+      background: rgba(2, 6, 23, 0.72);
+      border-bottom: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: #cbd5e1;
+    }
+    .causal-item {
+      display: flex;
+      align-items: baseline;
+      gap: 0.4rem;
+      line-height: 1.35;
+    }
+    .causal-tag {
+      flex-shrink: 0;
+      font-weight: 700;
+      font-size: 0.68rem;
+      padding: 0.08rem 0.38rem;
+      border-radius: 4px;
+      letter-spacing: 0.03em;
+    }
+    .causal-tag.apa { background: rgba(34, 197, 94, 0.18); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.35); }
+    .causal-tag.kenapa { background: rgba(245, 158, 11, 0.18); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); }
+    .causal-tag.bagaimana { background: rgba(56, 189, 248, 0.18); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.35); }
+    .sim-legend-box {
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.7rem 0.95rem;
+      margin-bottom: 0.9rem;
+      font-size: 0.82rem;
+      color: #cbd5e1;
+      line-height: 1.5;
+    }
+    .sim-legend-box ul {
+      margin: 0.35rem 0 0;
+      padding-left: 1.15rem;
+    }
+    .sim-legend-box li { margin-bottom: 0.2rem; }
+    .mono-out {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      font-family: var(--mono);
+      font-size: 0.9rem;
+      overflow-x: auto;
+      white-space: pre-wrap;
+    }
+    #triv-kdf-info {
+      background: rgba(56, 189, 248, 0.07);
+      border: none;
+      border-left: 3px solid var(--accent);
+      border-radius: 0 8px 8px 0;
+      color: var(--muted);
+      font-size: 0.84rem;
+      padding: 0.6rem 0.9rem;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--mono);
+      font-size: 0.85rem;
+    }
+    th, td {
+      border-bottom: 1px solid var(--border);
+      padding: 0.45rem 0.6rem;
+      text-align: center;
+    }
+    th { color: var(--accent); background: var(--surface-2); }
+    tr.newest-row {
+      background: rgba(56, 189, 248, 0.12);
+      transition: background-color 0.3s ease;
+    }
+    .badge {
+      display: inline-block;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+    }
+    .speed-ctl {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-family: var(--mono);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 0.4rem 0.7rem;
+      border-radius: 8px;
+    }
+    .stage-divider {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(148, 163, 184, 0.18);
+    }
+    .stage-subtitle {
+      margin: 0 0 10px 0;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--accent);
+      letter-spacing: 0.01em;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Simulator Stream Cipher: LFSR &amp; Trivium</h1>
+    <p>Proyek Mata Kuliah Kriptografi — D-4 TRPL Politeknik Negeri Medan (2026)</p>
+  </header>
+
+  <div class="container">
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('lfsr', this)">1. Simulator LFSR 4-Bit (x⁴ + x + 1)</button>
+      <button class="tab-btn" onclick="switchTab('trivium', this)">2. Simulator Trivium 288-Bit</button>
+      <div style="margin-left: auto; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+        <div class="speed-ctl" title="Kecepatan Animasi Semua Simulasi">
+          <span>Kecepatan:</span>
+          <input type="range" id="sim-speed" min="0.25" max="3" step="0.25" value="0.25" oninput="updateGlobalSpeed()" style="width: 84px;" />
+          <span id="sim-speed-val">0.25x</span>
+        </div>
+        <button class="btn" id="sfx-toggle-btn" onclick="toggleSFX()" title="Aktifkan/Matikan Efek Suara">🔇 SFX: OFF</button>
+        <div class="speed-ctl" title="Volume Efek Suara">
+          <span>Vol</span>
+          <input type="range" id="sfx-volume" min="0" max="1" step="0.05" value="1" oninput="setSFXVolume(this.value)" style="width: 72px;" />
+        </div>
+      </div>
+    </div>
+
+    <!-- PANEL LFSR -->
+    <section id="panel-lfsr" class="panel active">
+      <div class="card">
+        <h2>LFSR 4-Bit — Polinomial Primitif x⁴ + x + 1 &amp; Enkripsi XOR <span class="badge">Periode Maksimal = 15</span></h2>
+        <div class="row">
+          <label>Seed 4-bit (s3 s2 s1 s0)
+            <input type="text" id="lfsr-seed" value="" placeholder="mis. 1011" maxlength="4" style="width: 110px;" />
+          </label>
+          <label>Plaintext (1 huruf)
+            <input type="text" id="lfsr-char" value="" placeholder="mis. A" maxlength="1" style="width: 80px;" />
+          </label>
+          <button class="btn primary" onclick="lfsrStepUI()">Step (+1)</button>
+          <button class="btn success" id="lfsr-play-btn" onclick="lfsrTogglePlay()">Play Alur Lengkap</button>
+          <button class="btn" onclick="lfsrReset()">Reset</button>
+        </div>
+
+        <h3 class="stage-subtitle">Tahap 1 — Pembangkitan Keystream LFSR 4-Bit</h3>
+        <div class="sim-canvas-wrap">
+          <div class="hud-bar">
+            <span class="hud-pill" id="lfsr-hud-state">Physics: 120Hz Spring-Damper</span>
+            <div class="speed-ctl" title="Kecepatan Independen Tahap 1 LFSR (hingga 9x)">
+              <span>Speed T1</span>
+              <input type="range" id="lfsr-t1-speed" min="0.25" max="9" step="0.25" value="1" oninput="updateLfsrT1Speed()" style="width: 90px;" />
+              <span id="lfsr-t1-speed-val">1.00x</span>
+            </div>
+            <span id="lfsr-hud-step">Step: 0 / 15</span>
+          </div>
+          <div class="causal-bar" id="lfsr-causal"></div>
+          <canvas id="lfsr-canvas" style="height: 290px;"></canvas>
+        </div>
+
+        <div class="mono-out" id="lfsr-summary">Keystream: (belum ada langkah)</div>
+
+        <div class="sim-legend-box">
+          <strong>Kenapa Tahap 1 LFSR tetap berjalan sampai 15 langkah meskipun Tahap 2 sudah lengkap?</strong>
+          <ul>
+            <li>Karena LFSR 4-bit dengan polinomial primitif <code>x⁴ + x + 1</code> memiliki <strong>periode maksimal 15 langkah</strong> (<code>2⁴ - 1 = 15</code>), yaitu siklus penuh sebelum register kembali ke <em>seed</em> awal.</li>
+            <li><strong>Tahap 2</strong> hanya membutuhkan <strong>8 bit keystream pertama</strong> (untuk mengenkripsi 1 karakter ASCII = 8 bit), sehingga begitu langkah ke-8 selesai, Tahap 2 langsung mulai mengenkripsi. Sementara itu, <strong>Tahap 1</strong> melanjutkan langkah ke-9 sampai ke-15 untuk menuntaskan satu siklus penuh LFSR (dan mengisi penuh Tabel Trace 15 langkah).</li>
+          </ul>
+        </div>
+
+        <div class="stage-divider">
+          <h3 class="stage-subtitle">Tahap 2 — Enkripsi XOR (8-Bit Keystream Awal)</h3>
+          <div class="row" style="margin-bottom: 10px;">
+            <label>Keystream Enkripsi (8-bit)
+              <input type="text" id="lfsr-ks-enc" maxlength="8" placeholder="8 bit (0/1)" style="width: 140px;" />
+            </label>
+            <button class="btn" onclick="lfsrEncryptChar(true, true)">Jalankan Enkripsi</button>
+            <button class="btn" onclick="resetLfsrKsInputs()">Reset Keystream Asli</button>
+          </div>
+          <div class="sim-canvas-wrap">
+            <div class="hud-bar">
+              <span class="hud-pill">8-Bit XOR Wave Physics</span>
+              <span id="lfsr-xor-hud">Siap</span>
+            </div>
+            <div class="causal-bar" id="lfsr-xor-causal"></div>
+            <canvas id="lfsr-xor-canvas" style="height: 250px;"></canvas>
+          </div>
+          <div class="mono-out" id="lfsr-xor-out"></div>
+        </div>
+
+        <div class="stage-divider">
+          <h3 class="stage-subtitle">Tahap 3 — Dekripsi XOR (Pemulihan Plaintext 8-Bit)</h3>
+          <div class="row" style="margin-bottom: 10px;">
+            <label>Keystream Dekripsi (8-bit, coba ubah!)
+              <input type="text" id="lfsr-ks-dec" maxlength="8" placeholder="8 bit (0/1)" style="width: 140px;" />
+            </label>
+            <button class="btn primary" onclick="lfsrDecryptChar(true, true)">Jalankan Dekripsi</button>
+            <button class="btn warn" onclick="corruptLfsrDecKs()">Salahkan 1 Bit</button>
+          </div>
+          <div class="sim-canvas-wrap">
+            <div class="hud-bar">
+              <span class="hud-pill">8-Bit Reverse XOR Physics</span>
+              <span id="lfsr-dec-hud">Menunggu Tahap 2</span>
+            </div>
+            <div class="causal-bar" id="lfsr-dec-causal"></div>
+            <canvas id="lfsr-dec-canvas" style="height: 250px;"></canvas>
+          </div>
+          <div class="mono-out" id="lfsr-dec-out"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Tabel Trace LFSR</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>t</th>
+              <th>State (s3 s2 s1 s0)</th>
+              <th>Feedback (s3 ⊕ s0)</th>
+              <th>Output z_t</th>
+            </tr>
+          </thead>
+          <tbody id="lfsr-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- PANEL TRIVIUM -->
+    <section id="panel-trivium" class="panel">
+      <div class="card">
+        <h2>Trivium 288-Bit (Standar eSTREAM / ISO/IEC 29192-3) &amp; Enkripsi Teks</h2>
+
+        <h3 class="stage-subtitle">Tahap 0 — Input Plaintext &amp; Persiapan Kunci (Passphrase → Key 80-bit) &amp; IV 80-bit</h3>
+        <div class="row">
+          <label>Plaintext (ASCII)
+            <input type="text" id="triv-pt" value="" placeholder="mis. TRPL" style="width: 180px;" />
+          </label>
+          <label>Password / Passphrase (opsional)
+            <input type="text" id="triv-pass" placeholder="mis. rahasia2026" style="width: 220px;" />
+          </label>
+          <button class="btn" onclick="deriveTriviumKeyFromPass()">Hash SHA-256 → Key 80-bit</button>
+          <button class="btn" onclick="randomizeTriviumIV()">Acak IV 80-bit</button>
+        </div>
+        <div class="mono-out" id="triv-kdf-info" style="margin-top: 8px; margin-bottom: 14px;">Tahap 0: Gunakan Password (di-hash SHA-256 → 80-bit Key) &amp; Acak IV, atau isi Key/IV secara manual di bawah.</div>
+
+        <div class="stage-divider">
+          <div class="row">
+          <label>Key 80-bit (20 hex)
+            <input type="text" id="triv-key" value="00000000000000000000" maxlength="20" style="width: 230px;" />
+          </label>
+          <label>IV 80-bit (20 hex)
+            <input type="text" id="triv-iv" value="00000000000000000000" maxlength="20" style="width: 230px;" />
+          </label>
+          <button class="btn primary" onclick="runTriviumUI(true)">Jalankan Simulasi &amp; Enkripsi</button>
+          <button class="btn" onclick="presetEstream()">Reset (Test Vector eSTREAM 0/0)</button>
+          <button class="btn success" onclick="trivStepOnceUI()">Step (+1 bit)</button>
+          <button class="btn warn" id="triv-play-btn" onclick="trivTogglePlay()">Play Stream</button>
+        </div>
+
+        <h3 class="stage-subtitle">Tahap 1 — Inisialisasi 1152 Putaran &amp; Pembangkitan Keystream 288-Bit</h3>
+        <div class="sim-canvas-wrap">
+          <div class="hud-bar">
+            <span class="hud-pill" id="triv-hud-phase">Fase: Idle</span>
+            <div class="speed-ctl" title="Kecepatan Independen Tahap 1 Trivium (hingga 9x)">
+              <span>Speed T1</span>
+              <input type="range" id="triv-t1-speed" min="0.25" max="9" step="0.25" value="1" oninput="updateTrivT1Speed()" style="width: 90px;" />
+              <span id="triv-t1-speed-val">1.00x</span>
+            </div>
+            <span id="triv-hud-round">Putaran: 0 / 1152</span>
+          </div>
+          <div class="causal-bar" id="triv-causal"></div>
+          <canvas id="triv-canvas" style="height: 360px;"></canvas>
+        </div>
+
+        <div class="sim-legend-box">
+          <strong>Panduan Visual Trivium 288-Bit:</strong>
+          <ul>
+            <li><strong>Warna Bar Register</strong>: Berwarna (Biru/Ungu/Hijau) = bit <code>1</code>, Gelap = bit <code>0</code>.</li>
+            <li><span style="color:#f59e0b;font-weight:600;">■ Kotak Oranye (Tap XOR)</span>: 1 <em>tap</em> tengah + 1 ujung kanan di-XOR menjadi <code>t1, t2, t3</code> (dicabang ke <code>z_i</code> dan <code>AND⊕</code>).</li>
+            <li><span style="color:#fb7185;font-weight:600;">■ Kotak Merah (Tap AND)</span>: 2 bit sebelum ujung kanan untuk gerbang <code>AND</code> non-linear.</li>
+            <li><span style="color:#e2e8f0;font-weight:600;">■ Kotak Putih (Tap FF / Feed-Forward)</span>: 1 bit dari tengah register tujuan (<code>s[68]</code> di A, <code>s[170]</code> di B, <code>s[263]</code> di C) untuk pencampuran silang.</li>
+            <li><strong>Bentuk Paket</strong>: <strong>Panah Kanan</strong> menuju kolektor <code>z_i</code> (<code>z_i = t1 ⊕ t2 ⊕ t3</code>); <strong>Panah Kiri</strong> menyisipkan hasil <code>AND⊕</code> ke <code>IN[0]</code> register berikutnya (<code>A→B[0]</code>, <code>B→C[0]</code>, <code>C→A[0]</code>).</li>
+          </ul>
+        </div>
+
+        <div class="mono-out" id="triv-out"></div>
+
+        <div class="stage-divider">
+          <h3 class="stage-subtitle">Tahap 2 — Enkripsi Byte-Stream XOR</h3>
+          <div class="row" style="margin-bottom: 10px;">
+            <label>Keystream Enkripsi (Hex)
+              <input type="text" id="triv-ks-enc" placeholder="hex keystream" style="width: 240px;" />
+            </label>
+            <button class="btn" onclick="runTriviumEncAnim(true, true)">Jalankan Enkripsi</button>
+            <button class="btn" onclick="resetTrivKsInputs()">Reset Keystream Asli</button>
+          </div>
+          <div class="sim-canvas-wrap">
+            <div class="hud-bar">
+              <span class="hud-pill">Byte-Stream XOR Chamber</span>
+              <span id="triv-enc-hud">Siap</span>
+            </div>
+            <div class="causal-bar" id="triv-enc-causal"></div>
+            <canvas id="triv-enc-canvas" style="height: 320px;"></canvas>
+          </div>
+          <div class="mono-out" id="triv-enc-out"></div>
+        </div>
+
+        <div class="stage-divider">
+          <h3 class="stage-subtitle">Tahap 3 — Dekripsi Byte-Stream XOR + Verifikasi HMAC-SHA256</h3>
+          <div class="row" style="margin-bottom: 10px;">
+            <label>Keystream Dekripsi (Hex, coba ubah!)
+              <input type="text" id="triv-ks-dec" placeholder="hex keystream" style="width: 210px;" />
+            </label>
+            <label>Ciphertext (Hex, coba ubah!)
+              <input type="text" id="triv-ct-dec" placeholder="hex ciphertext" style="width: 190px;" />
+            </label>
+            <label>Tag HMAC-SHA256 (32 hex)
+              <input type="text" id="triv-hmac-tag" placeholder="32 hex tag" style="width: 250px;" />
+            </label>
+            <button class="btn primary" onclick="runTriviumDecFromInput(true)">Jalankan Dekripsi</button>
+            <button class="btn warn" onclick="corruptTrivDecKs()">Salahkan 1 Byte KS</button>
+            <button class="btn warn" onclick="corruptTrivDecCt()">Ubah 1 Byte CT</button>
+          </div>
+          <div class="sim-canvas-wrap">
+            <div class="hud-bar">
+              <span class="hud-pill">Byte-Stream Reverse XOR Chamber</span>
+              <span id="triv-dec-hud">Menunggu Tahap 2</span>
+            </div>
+            <div class="causal-bar" id="triv-dec-causal"></div>
+            <canvas id="triv-dec-canvas" style="height: 320px;"></canvas>
+          </div>
+          <div class="mono-out" id="triv-dec-out"></div>
+        </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. CORE PRECISION PHYSICS ENGINE (120Hz Fixed-Timestep Spring-Damper)
+    // =========================================================================
+    const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const FIXED_DT = 1 / 120;
+
+    // =========================================================================
+    // 1A. PROCEDURAL WEB AUDIO SFX ENGINE (CryptoSFX)
+    // =========================================================================
+    class CryptoSFX {
+      constructor() {
+        this.ctx = null;
+        this.masterGain = null;
+        this.compressor = null;
+        this.enabled = false;
+        this.volume = 1.0;
+        this.lastInitTick = 0;
+        this.noiseBuffer = null;
+      }
+
+      unlock() {
+        if (!this.enabled) return false;
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return false;
+          this.ctx = new AudioCtx();
+          this.compressor = this.ctx.createDynamicsCompressor();
+          this.compressor.threshold.setValueAtTime(-16, this.ctx.currentTime);
+          this.compressor.knee.setValueAtTime(18, this.ctx.currentTime);
+          this.compressor.ratio.setValueAtTime(6, this.ctx.currentTime);
+          this.compressor.attack.setValueAtTime(0.003, this.ctx.currentTime);
+          this.compressor.release.setValueAtTime(0.12, this.ctx.currentTime);
+
+          this.masterGain = this.ctx.createGain();
+          this.masterGain.gain.setValueAtTime(this.volume, this.ctx.currentTime);
+
+          this.compressor.connect(this.masterGain);
+          this.masterGain.connect(this.ctx.destination);
+
+          // Pre-build short white noise buffer for resonant sparks
+          const len = Math.floor(this.ctx.sampleRate * 0.12);
+          this.noiseBuffer = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+          const data = this.noiseBuffer.getChannelData(0);
+          for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+        return true;
+      }
+
+      setVolume(v) {
+        this.volume = Math.max(0, Math.min(1, parseFloat(v) || 0));
+        if (this.masterGain && this.ctx) {
+          this.masterGain.gain.setTargetAtTime(this.enabled ? this.volume : 0, this.ctx.currentTime, 0.015);
+        }
+      }
+
+      toggle() {
+        this.enabled = !this.enabled;
+        if (this.masterGain && this.ctx) {
+          this.masterGain.gain.setTargetAtTime(this.enabled ? this.volume : 0, this.ctx.currentTime, 0.015);
+        }
+        if (this.enabled) {
+          this.unlock();
+          this.playUI('click');
+        }
+        return this.enabled;
+      }
+
+      ready() {
+        return this.enabled && this.ctx && this.ctx.state === 'running';
+      }
+
+      playBitLaunch(bit, pitchStep = 0) {
+        if (!this.ready()) return;
+        const now = this.ctx.currentTime;
+        const base = bit ? 660 : 420;
+        const freq = base * Math.pow(2, pitchStep / 12);
+
+        const osc = this.ctx.createOscillator();
+        const mod = this.ctx.createOscillator();
+        const modGain = this.ctx.createGain();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq * 0.85, now);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.18, now + 0.075);
+
+        mod.type = 'sine';
+        mod.frequency.setValueAtTime(freq * 2.5, now);
+        modGain.gain.setValueAtTime(45, now);
+        modGain.gain.exponentialRampToValueAtTime(1, now + 0.06);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.11, now + 0.008);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+
+        mod.connect(modGain);
+        modGain.connect(osc.frequency);
+        osc.connect(gain);
+        gain.connect(this.compressor);
+
+        osc.start(now);
+        mod.start(now);
+        osc.stop(now + 0.09);
+        mod.stop(now + 0.09);
+      }
+
+      playXorImpact(resultBit, intensity = 1) {
+        if (!this.ready()) return;
+        const now = this.ctx.currentTime;
+        const vol = Math.min(1, Math.max(0.2, intensity));
+
+        // 1. Resonant bandpass noise spark
+        if (this.noiseBuffer) {
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noiseBuffer;
+          const bp = this.ctx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.setValueAtTime(resultBit ? 2400 : 1200, now);
+          bp.Q.setValueAtTime(4.5, now);
+          const nGain = this.ctx.createGain();
+          nGain.gain.setValueAtTime(0.14 * vol, now);
+          nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+          src.connect(bp);
+          bp.connect(nGain);
+          nGain.connect(this.compressor);
+          src.start(now);
+          src.stop(now + 0.06);
+        }
+
+        // 2. Dual-oscillator harmonic ping
+        const f1 = resultBit ? 587.33 : 329.63; // D5 vs E4
+        const f2 = resultBit ? 880.0 : 493.88;  // A5 vs B4
+        [f1, f2].forEach((f, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = idx === 0 ? 'sine' : 'triangle';
+          osc.frequency.setValueAtTime(f, now);
+          osc.frequency.exponentialRampToValueAtTime(f * (resultBit ? 1.02 : 0.96), now + 0.14);
+          gain.gain.setValueAtTime(0.12 * vol, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+          osc.connect(gain);
+          gain.connect(this.compressor);
+          osc.start(now);
+          osc.stop(now + 0.16);
+        });
+      }
+
+      playRegisterLand(cellIndex, bit) {
+        if (!this.ready()) return;
+        const now = this.ctx.currentTime;
+        const base = (bit ? 340 : 240) + cellIndex * 38;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(base * 1.4, now);
+        osc.frequency.exponentialRampToValueAtTime(base, now + 0.035);
+        gain.gain.setValueAtTime(0.09, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+        osc.connect(gain);
+        gain.connect(this.compressor);
+        osc.start(now);
+        osc.stop(now + 0.06);
+      }
+
+      playKeystreamEmit(bit) {
+        if (!this.ready()) return;
+        const now = this.ctx.currentTime;
+        const freqs = bit ? [880, 1320] : [523.25, 784.88];
+        freqs.forEach((f, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, now);
+          gain.gain.setValueAtTime(idx === 0 ? 0.14 : 0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+          osc.connect(gain);
+          gain.connect(this.compressor);
+          osc.start(now);
+          osc.stop(now + 0.25);
+        });
+      }
+
+      playTriviumInitTick(progress) {
+        if (!this.ready()) return;
+        const nowMs = performance.now();
+        if (nowMs - this.lastInitTick < 45) return;
+        this.lastInitTick = nowMs;
+
+        const now = this.ctx.currentTime;
+        const freq = 220 + progress * 660;
+        const osc = this.ctx.createOscillator();
+        const filter = this.ctx.createBiquadFilter();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(freq, now);
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(freq * 2.2, now);
+        gain.gain.setValueAtTime(0.05, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.042);
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.compressor);
+        osc.start(now);
+        osc.stop(now + 0.045);
+      }
+
+      playTriviumInitComplete() {
+        if (!this.ready()) return;
+        const now = this.ctx.currentTime;
+        const chord = [523.25, 783.99, 1174.66]; // C5, G5, D6
+        chord.forEach((f, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(f, now + idx * 0.04);
+          gain.gain.setValueAtTime(0.001, now + idx * 0.04);
+          gain.gain.linearRampToValueAtTime(0.11, now + idx * 0.04 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.04 + 0.42);
+          osc.connect(gain);
+          gain.connect(this.compressor);
+          osc.start(now + idx * 0.04);
+          osc.stop(now + idx * 0.04 + 0.44);
+        });
+      }
+
+      playByteChamber(byteVal, idx = 0) {
+        if (!this.ready()) return;
+        const now = this.ctx.currentTime;
+        const pentatonic = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25, 783.99, 880.0];
+        const freq = pentatonic[(byteVal + idx) % pentatonic.length];
+
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.01, now + 0.14);
+        gain.gain.setValueAtTime(0.13, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        osc.connect(gain);
+        gain.connect(this.compressor);
+        osc.start(now);
+        osc.stop(now + 0.17);
+      }
+
+      playUI(kind = 'click') {
+        if (!this.ready()) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        const f = kind === 'tab' ? 540 : kind === 'reset' ? 300 : 460;
+        osc.frequency.setValueAtTime(f, now);
+        osc.frequency.exponentialRampToValueAtTime(f * 0.75, now + 0.03);
+        gain.gain.setValueAtTime(0.07, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+        osc.connect(gain);
+        gain.connect(this.compressor);
+        osc.start(now);
+        osc.stop(now + 0.04);
+      }
+    }
+
+    const sfx = new CryptoSFX();
+
+    function toggleSFX() {
+      const on = sfx.toggle();
+      document.getElementById('sfx-toggle-btn').textContent = on ? '🔊 SFX: ON' : '🔇 SFX: OFF';
+    }
+
+    function setSFXVolume(v) {
+      sfx.unlock();
+      sfx.setVolume(v);
+    }
+
+    class Spring1D {
+      constructor(value = 0, stiffness = 320, damping = 24, mass = 1) {
+        this.x = value;
+        this.target = value;
+        this.v = 0;
+        this.k = stiffness;
+        this.c = damping;
+        this.m = mass;
+      }
+      setTarget(t) {
+        this.target = t;
+        if (REDUCED_MOTION) { this.x = t; this.v = 0; }
+      }
+      impulse(dv) {
+        if (REDUCED_MOTION) return;
+        this.v += dv;
+      }
+      snap(val) {
+        this.x = val;
+        this.target = val;
+        this.v = 0;
+      }
+      step(dt) {
+        if (REDUCED_MOTION) { this.x = this.target; this.v = 0; return; }
+        const a = (-this.k * (this.x - this.target) - this.c * this.v) / this.m;
+        this.v += a * dt;
+        this.x += this.v * dt;
+      }
+      isSettled() {
+        return Math.abs(this.x - this.target) < 0.001 && Math.abs(this.v) < 0.001;
+      }
+    }
+
+    function quadBezier(p0, cp, p1, t) {
+      const u = 1 - t;
+      return {
+        x: u * u * p0.x + 2 * u * t * cp.x + t * t * p1.x,
+        y: u * u * p0.y + 2 * u * t * cp.y + t * t * p1.y
+      };
+    }
+
+    class PhysicsPacket {
+      constructor({ p0, cp, p1, label, color = '#38bdf8', duration = 0.42, delay = 0, hold = 0, shape = 'pill', onArrive = null }) {
+        this.p0 = p0;
+        this.cp = cp || { x: (p0.x + p1.x) / 2, y: (p0.y + p1.y) / 2 - 20 };
+        this.p1 = p1;
+        this.label = String(label);
+        this.color = color;
+        this.duration = Math.max(0.05, duration);
+        this.delay = Math.max(0, delay);
+        this.hold = Math.max(0, hold);
+        this.shape = shape;
+        this.elapsed = 0;
+        this.done = false;
+        this.onArrive = onArrive;
+        this.trail = [];
+        this.pos = { ...p0 };
+      }
+      update(dt) {
+        if (this.done) return;
+        if (REDUCED_MOTION) {
+          this.elapsed = this.duration;
+          this.pos = { ...this.p1 };
+          this.done = true;
+          if (this.onArrive) this.onArrive();
+          return;
+        }
+        this.elapsed += dt;
+        if (this.elapsed < this.delay) {
+          this.pos = { ...this.p0 };
+          return;
+        }
+        const moveElapsed = this.elapsed - this.delay;
+        const rawT = Math.min(1, moveElapsed / this.duration);
+        // Smooth cubic ease-in-out for physical travel
+        const t = rawT < 0.5 ? 4 * rawT * rawT * rawT : 1 - Math.pow(-2 * rawT + 2, 3) / 2;
+        this.pos = quadBezier(this.p0, this.cp, this.p1, t);
+        if (rawT < 1) {
+          this.trail.push({ x: this.pos.x, y: this.pos.y });
+          if (this.trail.length > 10) this.trail.shift();
+        }
+        if (moveElapsed >= this.duration + this.hold) {
+          this.done = true;
+          if (this.onArrive) this.onArrive();
+        }
+      }
+      draw(ctx) {
+        if (this.done) return;
+        for (let i = 0; i < this.trail.length; i++) {
+          const pt = this.trail[i];
+          const alpha = ((i + 1) / this.trail.length) * 0.35;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 4 + (i / this.trail.length) * 4, 0, Math.PI * 2);
+          ctx.fillStyle = this.color;
+          ctx.globalAlpha = alpha;
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+        ctx.font = 'bold 11px ui-monospace, monospace';
+        const textW = ctx.measureText(this.label).width;
+        const pillW = Math.max(22, textW + 16);
+        const pillH = 24;
+        const px = this.pos.x;
+        const py = this.pos.y;
+        const hw = pillW / 2;
+        const hh = pillH / 2;
+
+        ctx.beginPath();
+        if (this.shape === 'out-right') {
+          const tip = 7;
+          ctx.moveTo(px - hw, py - hh);
+          ctx.lineTo(px + hw - tip, py - hh);
+          ctx.lineTo(px + hw + 3, py);
+          ctx.lineTo(px + hw - tip, py + hh);
+          ctx.lineTo(px - hw, py + hh);
+          ctx.closePath();
+        } else if (this.shape === 'return-left') {
+          const tip = 7;
+          ctx.moveTo(px + hw, py - hh);
+          ctx.lineTo(px - hw + tip, py - hh);
+          ctx.lineTo(px - hw - 3, py);
+          ctx.lineTo(px - hw + tip, py + hh);
+          ctx.lineTo(px + hw, py + hh);
+          ctx.closePath();
+        } else if (this.shape === 'hex') {
+          const tip = 6;
+          ctx.moveTo(px - hw + tip, py - hh);
+          ctx.lineTo(px + hw - tip, py - hh);
+          ctx.lineTo(px + hw + 2, py);
+          ctx.lineTo(px + hw - tip, py + hh);
+          ctx.lineTo(px - hw + tip, py + hh);
+          ctx.lineTo(px - hw - 2, py);
+          ctx.closePath();
+        } else if (this.shape === 'bevel') {
+          const cut = 5;
+          ctx.moveTo(px - hw + cut, py - hh);
+          ctx.lineTo(px + hw - cut, py - hh);
+          ctx.lineTo(px + hw, py - hh + cut);
+          ctx.lineTo(px + hw, py + hh - cut);
+          ctx.lineTo(px + hw - cut, py + hh);
+          ctx.lineTo(px - hw + cut, py + hh);
+          ctx.lineTo(px - hw, py + hh - cut);
+          ctx.lineTo(px - hw, py - hh + cut);
+          ctx.closePath();
+        } else {
+          ctx.roundRect(px - hw, py - hh, pillW, pillH, 11);
+        }
+
+        ctx.fillStyle = '#0f172a';
+        ctx.fill();
+        if (this.shape !== 'pill') {
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+          ctx.stroke();
+        }
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = this.color;
+        ctx.stroke();
+
+        ctx.fillStyle = '#fff';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(this.label, px, py + 0.5);
+      }
+    }
+
+    class Shockwave {
+      constructor(x, y, color = '#38bdf8', maxRadius = 38) {
+        this.x = x;
+        this.y = y;
+        this.color = color;
+        this.radiusSpring = new Spring1D(4, 240, 18, 1);
+        this.radiusSpring.setTarget(maxRadius);
+        this.life = 1.0;
+        this.done = REDUCED_MOTION;
+      }
+      step(dt) {
+        if (this.done) return;
+        this.radiusSpring.step(dt);
+        this.life -= dt * 2.6;
+        if (this.life <= 0) {
+          this.life = 0;
+          this.done = true;
+        }
+      }
+      draw(ctx) {
+        if (this.done) return;
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, Math.max(1, this.radiusSpring.x), 0, Math.PI * 2);
+        ctx.strokeStyle = this.color;
+        ctx.lineWidth = 2.5 * this.life;
+        ctx.globalAlpha = Math.max(0, this.life * 0.85);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    class FloatingLogicTag {
+      constructor({ x, y, title, sub = '', color = '#f59e0b', life = 1.25 }) {
+        this.x = x;
+        this.y = y;
+        this.title = title;
+        this.sub = sub;
+        this.color = color;
+        this.maxLife = life;
+        this.life = life;
+        this.scaleSpring = new Spring1D(0.4, 340, 18, 1);
+        this.scaleSpring.impulse(4.2);
+        this.ySpring = new Spring1D(0, 180, 16, -24);
+        this.done = REDUCED_MOTION;
+      }
+      step(dt) {
+        if (this.done) return;
+        this.scaleSpring.step(dt);
+        this.ySpring.step(dt);
+        this.life -= dt;
+        if (this.life <= 0) {
+          this.life = 0;
+          this.done = true;
+        }
+      }
+      draw(ctx) {
+        if (this.done) return;
+        const alpha = Math.min(1, (this.life / this.maxLife) * 1.6);
+        const s = Math.max(0.2, this.scaleSpring.x);
+        const cy = this.y + this.ySpring.x;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(this.x, cy);
+        ctx.scale(s, s);
+        const w = this.sub ? 92 : 64;
+        const h = this.sub ? 30 : 20;
+        ctx.beginPath();
+        ctx.roundRect(-w / 2, -h / 2, w, h, 7);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.94)';
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = this.color;
+        ctx.stroke();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 10px ui-monospace, monospace';
+        ctx.fillText(this.title, 0, this.sub ? -5 : 0);
+        if (this.sub) {
+          ctx.fillStyle = this.color;
+          ctx.font = 'bold 9px ui-monospace, monospace';
+          ctx.fillText(this.sub, 0, 7);
+        }
+        ctx.restore();
+      }
+    }
+
+    class HiDPICanvas {
+      constructor(id) {
+        this.canvas = document.getElementById(id);
+        this.ctx = this.canvas.getContext('2d');
+        this.width = 0;
+        this.height = 0;
+        this.resize();
+        if (typeof ResizeObserver !== 'undefined') {
+          new ResizeObserver(() => this.resize()).observe(this.canvas);
+        }
+      }
+      resize() {
+        const rect = this.canvas.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) return;
+        const dpr = window.devicePixelRatio || 1;
+        this.width = rect.width;
+        this.height = rect.height;
+        this.canvas.width = Math.round(rect.width * dpr);
+        this.canvas.height = Math.round(rect.height * dpr);
+        this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+    }
+
+    function setCausalBar(id, apa, kenapa, bagaimana) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.innerHTML =
+        `<div class="causal-item"><span class="causal-tag apa">APA</span><span>${apa}</span></div>` +
+        `<div class="causal-item"><span class="causal-tag kenapa">KENAPA</span><span>${kenapa}</span></div>` +
+        `<div class="causal-item"><span class="causal-tag bagaimana">BAGAIMANA</span><span>${bagaimana}</span></div>`;
+    }
+
+    let activeTab = 'lfsr';
+    const stages = {};
+
+    function switchTab(name, btn) {
+      sfx.unlock();
+      sfx.playUI('tab');
+      activeTab = name;
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('panel-' + name).classList.add('active');
+      btn.classList.add('active');
+      requestAnimationFrame(() => {
+        Object.values(stages).forEach(s => s.canvas && s.canvas.resize());
+      });
+    }
+
+    function getSimSpeed() {
+      return parseFloat(document.getElementById('sim-speed')?.value) || 1;
+    }
+
+    function updateGlobalSpeed() {
+      const val = getSimSpeed();
+      document.getElementById('sim-speed-val').textContent = val.toFixed(2) + 'x';
+    }
+
+    function getTriviumT1Speed() {
+      return parseFloat(document.getElementById('triv-t1-speed')?.value) || 1;
+    }
+
+    function updateTrivT1Speed() {
+      const val = getTriviumT1Speed();
+      document.getElementById('triv-t1-speed-val').textContent = val.toFixed(2) + 'x';
+    }
+
+    function getLfsrT1Speed() {
+      return parseFloat(document.getElementById('lfsr-t1-speed')?.value) || 1;
+    }
+
+    function updateLfsrT1Speed() {
+      const val = getLfsrT1Speed();
+      document.getElementById('lfsr-t1-speed-val').textContent = val.toFixed(2) + 'x';
+    }
+
+    // =========================================================================
+    // 2. SIMULASI 1: LFSR 4-BIT CIRCUIT & SHIFT-REGISTER
+    // =========================================================================
+    let lfsrState = [1, 0, 1, 1];
+    let lfsrPrevState = [1, 0, 1, 1];
+    let lfsrPhase = 'idle'; // 'idle' | 'tap' | 'xor' | 'shift'
+    let lfsrLastEq = '';
+    let lfsrHistory = [];
+    let lfsrKeystream = [];
+    let lfsrPlaying = false;
+    let lfsrPlayTimer = 0;
+    let lfsrAnimatingStep = false;
+
+    const lfsrStage = {
+      canvas: new HiDPICanvas('lfsr-canvas'),
+      displayState: [1, 0, 1, 1],
+      cells: Array.from({ length: 4 }, () => ({
+        scale: new Spring1D(1, 360, 22),
+        xOff: new Spring1D(0, 340, 18),
+        yOff: new Spring1D(0, 320, 20),
+        glow: new Spring1D(0, 240, 20)
+      })),
+      xorScale: new Spring1D(1, 380, 20),
+      xorGlow: new Spring1D(0, 240, 20),
+      packets: [],
+      shockwaves: []
+    };
+    stages.lfsr = lfsrStage;
+
+    function parseSeed() {
+      const val = document.getElementById('lfsr-seed').value.trim();
+      if (!/^[01]{4}$/.test(val) || val === '0000') {
+        alert('Seed harus 4 bit biner non-nol (contoh: 1011).');
+        return null;
+      }
+      return val.split('').map(Number);
+    }
+
+    function updateLFSRDOM() {
+      document.getElementById('lfsr-summary').textContent =
+        `Langkah: ${lfsrHistory.length} | State saat ini: ${lfsrState.join('')} | Keystream: ${lfsrKeystream.join('') || '-'}`;
+      document.getElementById('lfsr-hud-step').textContent = `Step: ${lfsrHistory.length} / 15`;
+
+      const tbody = document.getElementById('lfsr-tbody');
+      tbody.innerHTML = lfsrHistory.map((r, idx) => `
+        <tr class="${idx === lfsrHistory.length - 1 ? 'newest-row' : ''}">
+          <td>${r.t}</td>
+          <td>${r.state}</td>
+          <td>${r.fb}</td>
+          <td><strong>${r.out}</strong></td>
+        </tr>
+      `).join('');
+    }
+
+    function lfsrLayout() {
+      const w = lfsrStage.canvas.width || 800;
+      const h = lfsrStage.canvas.height || 290;
+      const cellW = Math.min(72, Math.max(52, w * 0.085));
+      const gap = Math.min(26, w * 0.03);
+      const totalW = cellW * 4 + gap * 3;
+      const startX = (w - totalW) / 2;
+      const regY = 128;
+      const cellPos = Array.from({ length: 4 }, (_, i) => ({
+        x: startX + i * (cellW + gap) + cellW / 2,
+        y: regY,
+        w: cellW,
+        h: cellW
+      }));
+      const xorPos = { x: w / 2, y: 46 };
+      const outPos = { x: Math.min(w - 55, cellPos[3].x + cellW * 1.15), y: regY };
+      return { w, h, cellPos, xorPos, outPos, cellW };
+    }
+
+    function lfsrStepAnimated() {
+      if (lfsrAnimatingStep) return;
+      lfsrAnimatingStep = true;
+      const speed = getLfsrT1Speed();
+      const popDur = 0.14 / speed;
+      const popHold = 0.24 / speed;
+      const tapDur = 0.30 / speed;
+      const dur = 0.32 / speed;
+      const { cellPos, xorPos, outPos } = lfsrLayout();
+      const [s3, s2, s1, s0] = lfsrState;
+      const out = s0;
+      const fb = s3 ^ s0;
+
+      lfsrPhase = 'tap';
+      lfsrLastEq = `s3(${s3}) ⊕ s0(${s0}) = ${fb}`;
+      setCausalBar(
+        'lfsr-causal',
+        `Mengambil tap s3=${s3} & s0=${s0}`,
+        `Polinomial x⁴+x+1 menyadap s3 dan s0`,
+        `Kedua bit keluar & diam sejenak sebelum ke gerbang XOR`
+      );
+
+      lfsrStage.cells[0].glow.impulse(8);
+      lfsrStage.cells[3].glow.impulse(8);
+      sfx.playBitLaunch(s3, 0);
+      sfx.playBitLaunch(s0, 2);
+
+      // Phase 1: Pop out from s3 & s0 and pause
+      lfsrStage.packets.push(new PhysicsPacket({
+        p0: cellPos[0],
+        cp: { x: cellPos[0].x, y: cellPos[0].y - 24 },
+        p1: { x: cellPos[0].x, y: cellPos[0].y - 46 },
+        label: s3,
+        color: '#f59e0b',
+        duration: popDur,
+        hold: popHold
+      }));
+      lfsrStage.packets.push(new PhysicsPacket({
+        p0: cellPos[3],
+        cp: { x: cellPos[3].x, y: cellPos[3].y - 24 },
+        p1: { x: cellPos[3].x, y: cellPos[3].y - 46 },
+        label: s0,
+        color: '#f59e0b',
+        duration: popDur,
+        hold: popHold,
+        onArrive: () => {
+          // Phase 2: Glide together into XOR gate
+          lfsrStage.packets.push(new PhysicsPacket({
+            p0: { x: cellPos[0].x, y: cellPos[0].y - 46 },
+            cp: { x: (cellPos[0].x + xorPos.x) / 2, y: xorPos.y - 12 },
+            p1: { x: xorPos.x - 10, y: xorPos.y },
+            label: s3,
+            color: '#f59e0b',
+            duration: tapDur
+          }));
+          lfsrStage.packets.push(new PhysicsPacket({
+            p0: { x: cellPos[3].x, y: cellPos[3].y - 46 },
+            cp: { x: (cellPos[3].x + xorPos.x) / 2, y: xorPos.y - 12 },
+            p1: { x: xorPos.x + 10, y: xorPos.y },
+            label: s0,
+            color: '#f59e0b',
+            duration: tapDur,
+            onArrive: () => {
+              // Phase 3: XOR collision & result pause above XOR
+              lfsrPhase = 'xor';
+              setCausalBar(
+                'lfsr-causal',
+                `Feedback fb = ${fb}, Output z_t = ${out}`,
+                `XOR: ${s3} ⊕ ${s0} = ${fb} (${s3 === s0 ? 'sama→0' : 'beda→1'})`,
+                `Hasil XOR diam sejenak, lalu z_t keluar & register bergeser`
+              );
+              sfx.playXorImpact(fb, 1);
+              lfsrStage.xorScale.impulse(5.5);
+              lfsrStage.xorGlow.impulse(10);
+              lfsrStage.shockwaves.push(new Shockwave(xorPos.x, xorPos.y, '#f59e0b', 36));
+
+              lfsrStage.packets.push(new PhysicsPacket({
+                p0: xorPos,
+                cp: { x: xorPos.x, y: xorPos.y - 14 },
+                p1: { x: xorPos.x, y: xorPos.y - 24 },
+                label: `${s3}⊕${s0}=${fb}`,
+                color: '#22c55e',
+                duration: popDur,
+                hold: 0.28 / speed,
+                onArrive: () => {
+                  // Phase 4A: Emit s0 -> z_t first
+                  lfsrPhase = 'shift';
+                  lfsrStage.packets.push(new PhysicsPacket({
+                    p0: cellPos[3],
+                    cp: { x: (cellPos[3].x + outPos.x) / 2, y: cellPos[3].y - 18 },
+                    p1: outPos,
+                    label: `z:${out}`,
+                    color: '#a855f7',
+                    duration: dur,
+                    shape: 'out-right',
+                    onArrive: () => {
+                      sfx.playKeystreamEmit(out);
+                      lfsrStage.shockwaves.push(new Shockwave(outPos.x, outPos.y, '#a855f7', 26));
+
+                      // Phase 4B: Shift right (s3->s2->s1->s0) & insert fb -> s3
+                      lfsrStage.cells.forEach(c => c.xOff.impulse(28));
+                      for (let i = 0; i < 3; i++) {
+                        const val = lfsrState[i];
+                        lfsrStage.packets.push(new PhysicsPacket({
+                          p0: cellPos[i],
+                          cp: { x: (cellPos[i].x + cellPos[i + 1].x) / 2, y: cellPos[i].y - 18 },
+                          p1: cellPos[i + 1],
+                          label: val,
+                          color: '#38bdf8',
+                          duration: dur,
+                          onArrive: () => {
+                            lfsrStage.displayState[i + 1] = val;
+                            sfx.playRegisterLand(i + 1, val);
+                            lfsrStage.cells[i + 1].scale.impulse(4.8);
+                            lfsrStage.cells[i + 1].yOff.impulse(-18);
+                            lfsrStage.cells[i + 1].xOff.impulse(16);
+                            lfsrStage.shockwaves.push(new Shockwave(cellPos[i + 1].x, cellPos[i + 1].y, '#38bdf8', 24));
+                          }
+                        }));
+                      }
+
+                      lfsrStage.packets.push(new PhysicsPacket({
+                        p0: { x: xorPos.x, y: xorPos.y - 24 },
+                        cp: { x: cellPos[0].x, y: xorPos.y },
+                        p1: cellPos[0],
+                        label: `→s3:${fb}`,
+                        color: '#22c55e',
+                        duration: dur,
+                        hold: 0.24 / speed,
+                        shape: 'return-left',
+                        onArrive: () => {
+                          lfsrStage.displayState[0] = fb;
+                          sfx.playRegisterLand(0, fb);
+                          lfsrStage.cells[0].scale.impulse(5.2);
+                          lfsrStage.cells[0].yOff.impulse(-24);
+                          lfsrStage.cells[0].xOff.impulse(16);
+                          lfsrStage.shockwaves.push(new Shockwave(cellPos[0].x, cellPos[0].y, '#22c55e', 30));
+
+                          lfsrPrevState = [...lfsrState];
+                          lfsrHistory.push({
+                            t: lfsrHistory.length + 1,
+                            state: lfsrState.join(''),
+                            fb,
+                            out
+                          });
+                          lfsrKeystream.push(out);
+                          lfsrState = [fb, s3, s2, s1];
+                          lfsrPhase = 'idle';
+                          const flipped = lfsrState.filter((b, idx) => b !== lfsrPrevState[idx]).length;
+                          setCausalBar(
+                            'lfsr-causal',
+                            `State ${lfsrPrevState.join('')} → ${lfsrState.join('')} (${flipped} bit berubah)`,
+                            `fb = ${s3} ⊕ ${s0} = ${fb} | z_${lfsrHistory.length} = s0(${out})`,
+                            `Geser kanan 1 bit + umpan balik ke s3`
+                          );
+                          updateLFSRDOM();
+                          lfsrAnimatingStep = false;
+                          if (lfsrKeystream.length < 8) {
+                            syncLFSRXorWaiting();
+                          } else if (lfsrKeystream.length === 8) {
+                            lfsrEncryptChar(true);
+                          }
+                        }
+                      }));
+                    }
+                  }));
+                }
+              }));
+            }
+          }));
+        }
+      }));
+    }
+
+    function lfsrStepOnceInstant() {
+      const [s3, s2, s1, s0] = lfsrState;
+      const out = s0;
+      const fb = s3 ^ s0;
+      lfsrPrevState = [...lfsrState];
+      lfsrLastEq = `s3(${s3}) ⊕ s0(${s0}) = ${fb}`;
+      lfsrHistory.push({
+        t: lfsrHistory.length + 1,
+        state: lfsrState.join(''),
+        fb,
+        out
+      });
+      lfsrKeystream.push(out);
+      lfsrState = [fb, s3, s2, s1];
+    }
+
+    function lfsrReset() {
+      sfx.unlock();
+      sfx.playUI('reset');
+      lfsrPlaying = false;
+      lfsrAnimatingStep = false;
+      lfsrStage.packets = [];
+      document.getElementById('lfsr-play-btn').textContent = 'Play Alur Lengkap';
+      const s = parseSeed();
+      if (!s) return;
+      lfsrState = s;
+      lfsrPrevState = [...s];
+      lfsrStage.displayState = [...s];
+      lfsrPhase = 'idle';
+      lfsrLastEq = '';
+      lfsrHistory = [];
+      lfsrKeystream = [];
+      lfsrStage.cells.forEach(c => c.scale.impulse(3));
+      setCausalBar(
+        'lfsr-causal',
+        `State awal ${s.join('')}`,
+        `Belum ada langkah dijalankan`,
+        `Tekan Step (+1) atau Play 15 Langkah`
+      );
+      updateLFSRDOM();
+      syncLFSRXorWaiting();
+    }
+
+    function lfsrStepUI() {
+      sfx.unlock();
+      if (lfsrHistory.length === 0 && !lfsrAnimatingStep) {
+        const s = parseSeed();
+        if (!s) return;
+        lfsrState = s;
+      }
+      lfsrStepAnimated();
+    }
+
+    function lfsrTogglePlay() {
+      sfx.unlock();
+      sfx.playUI('click');
+      if (lfsrPlaying) {
+        lfsrPlaying = false;
+        document.getElementById('lfsr-play-btn').textContent = 'Play Alur Lengkap';
+        return;
+      }
+      if (lfsrHistory.length >= 15) {
+        lfsrReset();
+      }
+      lfsrPlaying = true;
+      document.getElementById('lfsr-play-btn').textContent = 'Pause';
+    }
+
+    function lfsrRun15Instant(silent = false) {
+      if (!silent) {
+        sfx.unlock();
+        sfx.playUI('click');
+      }
+      lfsrPlaying = false;
+      lfsrAnimatingStep = false;
+      lfsrStage.packets = [];
+      document.getElementById('lfsr-play-btn').textContent = 'Play Alur Lengkap';
+      const s = parseSeed();
+      if (!s) return;
+      lfsrState = s;
+      lfsrHistory = [];
+      lfsrKeystream = [];
+      for (let i = 0; i < 15; i++) lfsrStepOnceInstant();
+      lfsrStage.displayState = [...lfsrState];
+      lfsrStage.cells.forEach(c => c.scale.impulse(4));
+      setCausalBar(
+        'lfsr-causal',
+        `15 langkah selesai → kembali ke ${lfsrState.join('')}`,
+        `Polinomial primitif x⁴+x+1 menghasilkan periode maksimal 2⁴-1 = 15`,
+        `Setiap langkah: fb = s3⊕s0, geser kanan, z_t = s0`
+      );
+      updateLFSRDOM();
+      lfsrEncryptChar(true);
+    }
+
+    function drawLFSRStage(dt) {
+      const ctx = lfsrStage.canvas.ctx;
+      const { w, h, cellPos, xorPos, outPos, cellW } = lfsrLayout();
+      if (w === 0) return;
+
+      // Step springs
+      lfsrStage.xorScale.step(dt);
+      lfsrStage.xorGlow.step(dt);
+      lfsrStage.cells.forEach(c => {
+        c.scale.step(dt);
+        c.xOff.step(dt);
+        c.yOff.step(dt);
+        c.glow.step(dt);
+      });
+      lfsrStage.packets.forEach(p => p.update(dt));
+      lfsrStage.packets = lfsrStage.packets.filter(p => !p.done);
+      lfsrStage.shockwaves.forEach(sw => sw.step(dt));
+      lfsrStage.shockwaves = lfsrStage.shockwaves.filter(sw => !sw.done);
+
+      ctx.clearRect(0, 0, w, h);
+
+      // Draw wires
+      ctx.lineWidth = lfsrPhase === 'tap' ? 3 : 2;
+      ctx.strokeStyle = lfsrPhase === 'tap' ? '#f59e0b' : '#334155';
+      // s3 -> XOR -> s0 tap lines
+      ctx.beginPath();
+      ctx.moveTo(cellPos[0].x, cellPos[0].y - cellW / 2);
+      ctx.quadraticCurveTo(cellPos[0].x, xorPos.y, xorPos.x, xorPos.y);
+      ctx.moveTo(cellPos[3].x, cellPos[3].y - cellW / 2);
+      ctx.quadraticCurveTo(cellPos[3].x, xorPos.y, xorPos.x, xorPos.y);
+      ctx.stroke();
+
+      // Shift arrows
+      ctx.lineWidth = lfsrPhase === 'shift' || lfsrPhase === 'xor' ? 2.5 : 2;
+      ctx.strokeStyle = lfsrPhase === 'shift' || lfsrPhase === 'xor' ? '#38bdf8' : '#334155';
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath();
+        ctx.moveTo(cellPos[i].x + cellW / 2, cellPos[i].y);
+        ctx.lineTo(cellPos[i + 1].x - cellW / 2, cellPos[i + 1].y);
+        ctx.stroke();
+      }
+      // Output wire
+      ctx.beginPath();
+      ctx.moveTo(cellPos[3].x + cellW / 2, cellPos[3].y);
+      ctx.lineTo(outPos.x - 14, outPos.y);
+      ctx.stroke();
+
+      // On-canvas XOR equation callout
+      if (lfsrLastEq) {
+        ctx.fillStyle = '#fbbf24';
+        ctx.font = 'bold 11px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(lfsrLastEq, xorPos.x, xorPos.y - 26);
+      }
+
+      // XOR Gate
+      ctx.save();
+      ctx.translate(xorPos.x, xorPos.y);
+      ctx.scale(lfsrStage.xorScale.x, lfsrStage.xorScale.x);
+      ctx.beginPath();
+      ctx.arc(0, 0, 18, 0, Math.PI * 2);
+      ctx.fillStyle = '#0f172a';
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = lfsrStage.xorGlow.x > 0.2 ? '#fbbf24' : '#f59e0b';
+      ctx.stroke();
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = 'bold 16px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('⊕', 0, 1);
+      ctx.restore();
+
+      // Register Cells
+      const labels = ['s3 (tap)', 's2', 's1', 's0 (tap/out)'];
+      cellPos.forEach((pos, i) => {
+        const sp = lfsrStage.cells[i];
+        const isTap = i === 0 || i === 3;
+        ctx.save();
+        ctx.translate(pos.x + sp.xOff.x, pos.y + sp.yOff.x);
+        ctx.scale(sp.scale.x, sp.scale.x);
+        const hw = cellW / 2;
+        ctx.beginPath();
+        ctx.roundRect(-hw, -hw, cellW, cellW, 10);
+        ctx.fillStyle = '#0f172a';
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = isTap ? '#f59e0b' : '#38bdf8';
+        ctx.stroke();
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '10px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(labels[i], 0, -hw + 14);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 22px ui-monospace, monospace';
+        ctx.fillText(String(lfsrStage.displayState[i]), 0, 6);
+
+        if (lfsrHistory.length > 0) {
+          const changed = lfsrPrevState[i] !== lfsrStage.displayState[i];
+          ctx.fillStyle = changed ? '#4ade80' : '#64748b';
+          ctx.font = '10px ui-monospace, monospace';
+          ctx.fillText(changed ? `${lfsrPrevState[i]}→${lfsrStage.displayState[i]}` : `=${lfsrStage.displayState[i]}`, 0, hw - 10);
+        }
+        ctx.restore();
+      });
+
+      // Output node
+      ctx.beginPath();
+      ctx.arc(outPos.x, outPos.y, 16, 0, Math.PI * 2);
+      ctx.fillStyle = '#0f172a';
+      ctx.fill();
+      ctx.strokeStyle = '#a855f7';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = '#e9d5ff';
+      ctx.font = 'bold 12px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('z_t', outPos.x, outPos.y);
+
+      // Keystream strip at bottom
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '11px ui-monospace, monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText('Keystream Output:', 20, h - 42);
+      const ksStartX = 148;
+      for (let i = 0; i < lfsrKeystream.length; i++) {
+        const bx = ksStartX + i * 24;
+        if (bx > w - 24) break;
+        ctx.fillStyle = lfsrKeystream[i] ? 'rgba(56, 189, 248, 0.22)' : 'rgba(51, 65, 85, 0.4)';
+        ctx.strokeStyle = lfsrKeystream[i] ? '#38bdf8' : '#475569';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(bx, h - 54, 20, 22, 4);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#fff';
+        ctx.textAlign = 'center';
+        ctx.fillText(String(lfsrKeystream[i]), bx + 10, h - 43);
+      }
+
+      lfsrStage.shockwaves.forEach(sw => sw.draw(ctx));
+      lfsrStage.packets.forEach(p => p.draw(ctx));
+    }
+
+    // =========================================================================
+    // 3. SIMULASI 2: LFSR 1-CHARACTER ASCII XOR WAVE
+    // =========================================================================
+    const lfsrXorStage = {
+      canvas: new HiDPICanvas('lfsr-xor-canvas'),
+      ptBits: [0, 1, 0, 0, 0, 0, 0, 1],
+      ksBits: [1, 1, 0, 1, 0, 1, 1, 0],
+      ctBits: [1, 0, 0, 1, 0, 1, 1, 1],
+      ctRevealed: Array(8).fill(true),
+      ksRevealed: Array(8).fill(false),
+      activeCol: -1,
+      runId: 0,
+      xorSprings: Array.from({ length: 8 }, () => new Spring1D(1, 360, 20)),
+      ctSprings: Array.from({ length: 8 }, () => new Spring1D(1, 320, 18)),
+      xorLabels: Array(8).fill('⊕'),
+      packets: [],
+      shockwaves: [],
+      tags: []
+    };
+    stages.lfsrXor = lfsrXorStage;
+
+    const lfsrDecStage = {
+      canvas: new HiDPICanvas('lfsr-dec-canvas'),
+      ctBits: [1, 0, 0, 1, 0, 1, 1, 1],
+      ksBits: [1, 1, 0, 1, 0, 1, 1, 0],
+      decBits: [0, 1, 0, 0, 0, 0, 0, 1],
+      ctRevealed: Array(8).fill(false),
+      ksRevealed: Array(8).fill(false),
+      decRevealed: Array(8).fill(false),
+      activeCol: -1,
+      runId: 0,
+      xorSprings: Array.from({ length: 8 }, () => new Spring1D(1, 360, 20)),
+      decSprings: Array.from({ length: 8 }, () => new Spring1D(1, 320, 18)),
+      xorLabels: Array(8).fill('⊕'),
+      packets: [],
+      shockwaves: [],
+      tags: []
+    };
+    stages.lfsrDec = lfsrDecStage;
+
+    function syncLFSRDecWaiting() {
+      const ch = (document.getElementById('lfsr-char').value || 'A')[0];
+      lfsrDecStage.runId++;
+      lfsrDecStage.packets = [];
+      lfsrDecStage.tags = [];
+      lfsrDecStage.xorLabels = Array(8).fill('⊕');
+      lfsrDecStage.activeCol = -1;
+      lfsrDecStage.ctRevealed = Array(8).fill(false);
+      lfsrDecStage.ksRevealed = Array(8).fill(false);
+      lfsrDecStage.decRevealed = Array(8).fill(false);
+
+      document.getElementById('lfsr-dec-hud').textContent = 'Menunggu Tahap 2';
+      setCausalBar(
+        'lfsr-dec-causal',
+        `Menunggu Ciphertext dari Tahap 2 untuk '${ch}'`,
+        `Tahap 3 akan mendekripsi C ⊕ K → P setelah Tahap 2 selesai`,
+        `Ciphertext & Keystream akan dipertemukan di gerbang XOR Dekripsi`
+      );
+      document.getElementById('lfsr-dec-out').textContent =
+        `Ciphertext (C)             : ________\n` +
+        `Keystream (8 bit awal)     : ________\n` +
+        `Plaintext Pulih (C ⊕ K)    : ________`;
+    }
+
+    function syncLFSRXorWaiting() {
+      const ch = (document.getElementById('lfsr-char').value || 'A')[0];
+      const code = ch.charCodeAt(0);
+      const ptBits = code.toString(2).padStart(8, '0').split('').map(Number);
+      const readyCount = Math.min(8, lfsrKeystream.length);
+
+      lfsrXorStage.runId++;
+      lfsrXorStage.packets = [];
+      lfsrXorStage.tags = [];
+      lfsrXorStage.xorLabels = Array(8).fill('⊕');
+      lfsrXorStage.activeCol = -1;
+      lfsrXorStage.ptBits = ptBits;
+      lfsrXorStage.ksBits = Array.from({ length: 8 }, (_, i) => (i < readyCount ? lfsrKeystream[i] : 0));
+      lfsrXorStage.ksRevealed = Array.from({ length: 8 }, (_, i) => i < readyCount);
+      lfsrXorStage.ctRevealed = Array(8).fill(false);
+
+      document.getElementById('lfsr-xor-hud').textContent = `Menunggu keystream Tahap 1 (${readyCount}/8 bit)`;
+      setCausalBar(
+        'lfsr-xor-causal',
+        `Mengumpulkan keystream (${readyCount}/8 bit) untuk '${ch}'`,
+        `Tahap 2 belum bisa melakukan XOR penuh sebelum 8 bit keystream tersedia`,
+        `Jalankan Step (+1) atau Play Alur Lengkap di Tahap 1`
+      );
+      const ksStr = lfsrXorStage.ksBits.map((b, i) => (lfsrXorStage.ksRevealed[i] ? b : '_')).join('');
+      document.getElementById('lfsr-xor-out').textContent =
+        `Plaintext ('${ch}' / 0x${code.toString(16).toUpperCase().padStart(2, '0')}) : ${ptBits.join('')}\n` +
+        `Keystream (8 bit awal)     : ${ksStr}\n` +
+        `Ciphertext (P ⊕ K)         : ________`;
+      syncLFSRDecWaiting();
+    }
+
+    function lfsrEncryptChar(animate = true, useCustomKs = false) {
+      const ch = (document.getElementById('lfsr-char').value || 'A')[0];
+      const seed = parseSeed() || [1, 0, 1, 1];
+      let tmp = [...seed];
+      let ks8 = [];
+      for (let i = 0; i < 8; i++) {
+        const [s3, s2, s1, s0] = tmp;
+        ks8.push(s0);
+        tmp = [s3 ^ s0, s3, s2, s1];
+      }
+      if (useCustomKs) {
+        const raw = (document.getElementById('lfsr-ks-enc')?.value || '').trim();
+        if (!/^[01]{8}$/.test(raw)) {
+          document.getElementById('lfsr-xor-hud').textContent = 'Keystream harus 8 bit (0/1)!';
+          return;
+        }
+        ks8 = raw.split('').map(Number);
+      } else {
+        const encEl = document.getElementById('lfsr-ks-enc');
+        const decEl = document.getElementById('lfsr-ks-dec');
+        if (encEl) encEl.value = ks8.join('');
+        if (decEl) decEl.value = ks8.join('');
+      }
+      const code = ch.charCodeAt(0);
+      const ptBits = code.toString(2).padStart(8, '0').split('').map(Number);
+      const ctBits = ptBits.map((p, i) => p ^ ks8[i]);
+      const decBits = ctBits.map((c, i) => c ^ ks8[i]);
+      const ctHex = parseInt(ctBits.join(''), 2).toString(16).padStart(2, '0').toUpperCase();
+
+      lfsrXorStage.ptBits = ptBits;
+      lfsrXorStage.ksBits = ks8;
+      lfsrXorStage.ksRevealed = Array(8).fill(true);
+      lfsrXorStage.ctBits = ctBits;
+
+      const updateXorText = () => {
+        const ctStr = ctBits.map((b, idx) => lfsrXorStage.ctRevealed[idx] ? b : '_').join('');
+        const allCt = lfsrXorStage.ctRevealed.every(Boolean);
+        document.getElementById('lfsr-xor-out').textContent =
+          `Plaintext ('${ch}' / 0x${code.toString(16).toUpperCase().padStart(2, '0')}) : ${ptBits.join('')}\n` +
+          `Keystream (8 bit awal)     : ${ks8.join('')}\n` +
+          `Ciphertext (P ⊕ K)         : ${ctStr}${allCt ? ` (0x${ctHex})` : ''}`;
+      };
+
+      if (!animate || REDUCED_MOTION) {
+        lfsrXorStage.ctRevealed = Array(8).fill(true);
+        updateXorText();
+        document.getElementById('lfsr-xor-hud').textContent = 'Enkripsi Selesai';
+        setCausalBar(
+          'lfsr-xor-causal',
+          `'${ch}' (${ptBits.join('')}) → 0x${ctHex} (${ctBits.join('')})`,
+          `P ⊕ K = C (${ptBits.filter((b, idx) => b !== ctBits[idx]).length} bit dibalik oleh keystream=1)`,
+          `Ciphertext diteruskan ke Tahap 3 untuk dekripsi`
+        );
+        lfsrDecryptChar(false);
+        return;
+      }
+
+      lfsrXorStage.runId++;
+      const myRunId = lfsrXorStage.runId;
+      lfsrXorStage.ctRevealed = Array(8).fill(false);
+      lfsrXorStage.xorLabels = Array(8).fill('⊕');
+      lfsrXorStage.tags = [];
+      updateXorText();
+      syncLFSRDecWaiting();
+
+      lfsrXorStage.packets = [];
+      const w = lfsrXorStage.canvas.width || 800;
+      const startX = Math.max(120, (w - 8 * 54) / 2 + 60);
+      document.getElementById('lfsr-xor-hud').textContent = `Gelombang XOR Enkripsi '${ch}'`;
+
+      const runBit = (i) => {
+        if (myRunId !== lfsrXorStage.runId || i >= 8) {
+          if (myRunId === lfsrXorStage.runId) {
+            lfsrXorStage.activeCol = -1;
+            document.getElementById('lfsr-xor-hud').textContent = 'Enkripsi Selesai';
+            lfsrDecryptChar(true);
+          }
+          return;
+        }
+        const speed = getSimSpeed();
+        const dur1 = 0.24 / speed;
+        const dur2 = 0.20 / speed;
+        const x = startX + i * 54;
+
+        lfsrXorStage.activeCol = i;
+        sfx.playBitLaunch(ptBits[i], i);
+        setCausalBar(
+          'lfsr-xor-causal',
+          `Bit #${7 - i}: P(${ptBits[i]}) ⊕ K(${ks8[i]}) → C(${ctBits[i]})`,
+          `${ptBits[i]} ⊕ ${ks8[i]} = ${ctBits[i]} (${ptBits[i] === ks8[i] ? 'sama→0' : 'beda→1'})`,
+          `P(${ptBits[i]}) & K(${ks8[i]}) bertumbukan di gerbang XOR Enkripsi`
+        );
+        // 1. P_i & K_i -> XOR Enkripsi (y=152)
+        lfsrXorStage.packets.push(new PhysicsPacket({
+          p0: { x, y: 92 },
+          cp: { x: x + 10, y: 122 },
+          p1: { x, y: 152 },
+          label: ks8[i],
+          color: '#a855f7',
+          duration: dur1
+        }));
+        lfsrXorStage.packets.push(new PhysicsPacket({
+          p0: { x, y: 38 },
+          cp: { x: x - 10, y: 95 },
+          p1: { x, y: 152 },
+          label: ptBits[i],
+          color: '#38bdf8',
+          duration: dur1,
+          onArrive: () => {
+            if (myRunId !== lfsrXorStage.runId) return;
+            const flipped = ks8[i] === 1;
+            const same = ptBits[i] === ks8[i];
+            sfx.playXorImpact(ctBits[i], 0.9);
+            lfsrXorStage.xorSprings[i].impulse(flipped ? 6.8 : 3.6);
+            lfsrXorStage.xorLabels[i] = same ? '=0' : '≠1';
+            lfsrXorStage.shockwaves.push(new Shockwave(x, 152, flipped ? '#f59e0b' : '#38bdf8', flipped ? 26 : 18));
+            if (flipped) lfsrXorStage.shockwaves.push(new Shockwave(x, 152, '#fb7185', 16));
+            lfsrXorStage.tags.push(new FloatingLogicTag({
+              x, y: 130,
+              title: `${ptBits[i]}⊕${ks8[i]}=${ctBits[i]}`,
+              sub: flipped ? 'K=1: FLIP!' : 'K=0: TETAP',
+              color: flipped ? '#f59e0b' : '#38bdf8',
+              life: 1.15 / speed
+            }));
+            // 2. XOR Enkripsi -> Ciphertext socket (y=212)
+            lfsrXorStage.packets.push(new PhysicsPacket({
+              p0: { x, y: 152 },
+              cp: { x: x - 8, y: 182 },
+              p1: { x, y: 212 },
+              label: ctBits[i],
+              color: '#fb7185',
+              duration: dur2,
+              hold: 0.14 / speed,
+              onArrive: () => {
+                if (myRunId !== lfsrXorStage.runId) return;
+                lfsrXorStage.ctRevealed[i] = true;
+                lfsrXorStage.ctSprings[i].impulse(4.5);
+                lfsrXorStage.shockwaves.push(new Shockwave(x, 212, '#fb7185', 18));
+                updateXorText();
+                runBit(i + 1);
+              }
+            }));
+          }
+        }));
+      };
+      runBit(0);
+    }
+
+    function resetLfsrKsInputs() {
+      lfsrEncryptChar(true, false);
+    }
+
+    function corruptLfsrDecKs() {
+      const decEl = document.getElementById('lfsr-ks-dec');
+      if (!decEl) return;
+      let val = (decEl.value || '').trim();
+      if (!/^[01]{8}$/.test(val)) val = lfsrXorStage.ksBits.join('');
+      const arr = val.split('');
+      arr[3] = arr[3] === '1' ? '0' : '1';
+      decEl.value = arr.join('');
+      lfsrDecryptChar(true, true);
+    }
+
+    function lfsrDecryptChar(animate = true, useCustomKs = false) {
+      const ctBits = lfsrXorStage.ctBits;
+      let ks8 = lfsrXorStage.ksBits;
+      if (useCustomKs) {
+        const raw = (document.getElementById('lfsr-ks-dec')?.value || '').trim();
+        if (!/^[01]{8}$/.test(raw)) {
+          document.getElementById('lfsr-dec-hud').textContent = 'Keystream harus 8 bit (0/1)!';
+          return;
+        }
+        ks8 = raw.split('').map(Number);
+      }
+      const decBits = ctBits.map((c, i) => c ^ ks8[i]);
+      const ctHex = parseInt(ctBits.join(''), 2).toString(16).padStart(2, '0').toUpperCase();
+
+      lfsrDecStage.ctBits = [...ctBits];
+      lfsrDecStage.ksBits = [...ks8];
+      lfsrDecStage.decBits = decBits;
+      lfsrDecStage.ctRevealed = Array(8).fill(true);
+      lfsrDecStage.ksRevealed = Array(8).fill(true);
+
+      const updateDecText = () => {
+        const decStr = decBits.map((b, idx) => lfsrDecStage.decRevealed[idx] ? b : '_').join('');
+        const allDec = lfsrDecStage.decRevealed.every(Boolean);
+        const decCode = parseInt(decBits.join(''), 2);
+        const decCh = decCode >= 32 && decCode <= 126 ? String.fromCharCode(decCode) : '·';
+        const statusMsg = allDec
+          ? ` ('${decCh}' / 0x${decCode.toString(16).toUpperCase().padStart(2, '0')})`
+          : '';
+        document.getElementById('lfsr-dec-out').textContent =
+          `Ciphertext (C / 0x${ctHex})   : ${ctBits.join('')}\n` +
+          `Keystream Dekripsi (8 bit) : ${ks8.join('')}\n` +
+          `Hasil Dekripsi (C ⊕ K)     : ${decStr}${statusMsg}\n` +
+          `Catatan: Stream cipher murni tanpa MAC/HMAC tidak tahu plaintext asli; cek apakah '${decCh}' terbaca.`;
+      };
+
+      if (!animate || REDUCED_MOTION) {
+        lfsrDecStage.decRevealed = Array(8).fill(true);
+        updateDecText();
+        document.getElementById('lfsr-dec-hud').textContent = 'Dekripsi Selesai (Tanpa Verifikasi MAC)';
+        setCausalBar(
+          'lfsr-dec-causal',
+          `0x${ctHex} (${ctBits.join('')}) → '${decBits.join('')}'`,
+          `C ⊕ K = P' (dekriptor hanya melakukan XOR tanpa tahu plaintext asli)`,
+          `Jika keystream salah, hasil ASCII berubah menjadi karakter lain/acak`
+        );
+        return;
+      }
+
+      lfsrDecStage.runId++;
+      const myRunId = lfsrDecStage.runId;
+      lfsrDecStage.decRevealed = Array(8).fill(false);
+      lfsrDecStage.xorLabels = Array(8).fill('⊕');
+      lfsrDecStage.tags = [];
+      updateDecText();
+
+      lfsrDecStage.packets = [];
+      const w = lfsrDecStage.canvas.width || 800;
+      const startX = Math.max(120, (w - 8 * 54) / 2 + 60);
+      document.getElementById('lfsr-dec-hud').textContent = `Gelombang XOR Dekripsi 0x${ctHex}`;
+
+      const runBit = (i) => {
+        if (myRunId !== lfsrDecStage.runId || i >= 8) {
+          if (myRunId === lfsrDecStage.runId) {
+            lfsrDecStage.activeCol = -1;
+            document.getElementById('lfsr-dec-hud').textContent = 'Dekripsi Selesai (Tanpa Verifikasi MAC)';
+          }
+          return;
+        }
+        const speed = getSimSpeed();
+        const dur1 = 0.24 / speed;
+        const dur2 = 0.20 / speed;
+        const x = startX + i * 54;
+
+        lfsrDecStage.activeCol = i;
+        sfx.playBitLaunch(ctBits[i], i);
+        setCausalBar(
+          'lfsr-dec-causal',
+          `Dekripsi Bit #${7 - i}: C(${ctBits[i]}) ⊕ K(${ks8[i]}) → P(${decBits[i]})`,
+          `${ctBits[i]} ⊕ ${ks8[i]} = ${decBits[i]} (kembali ke Plaintext)`,
+          `C(${ctBits[i]}) & K(${ks8[i]}) bertumbukan di gerbang XOR Dekripsi`
+        );
+        // 1. C_i (y=38) & K_i (y=92) -> XOR Dekripsi (y=152)
+        lfsrDecStage.packets.push(new PhysicsPacket({
+          p0: { x, y: 92 },
+          cp: { x: x + 10, y: 122 },
+          p1: { x, y: 152 },
+          label: ks8[i],
+          color: '#a855f7',
+          duration: dur1
+        }));
+        lfsrDecStage.packets.push(new PhysicsPacket({
+          p0: { x, y: 38 },
+          cp: { x: x - 10, y: 95 },
+          p1: { x, y: 152 },
+          label: ctBits[i],
+          color: '#fb7185',
+          duration: dur1,
+          onArrive: () => {
+            if (myRunId !== lfsrDecStage.runId) return;
+            const flipped = ks8[i] === 1;
+            const same = ctBits[i] === ks8[i];
+            sfx.playXorImpact(decBits[i], 0.8);
+            lfsrDecStage.xorSprings[i].impulse(flipped ? 6.8 : 3.6);
+            lfsrDecStage.xorLabels[i] = same ? '=0' : '≠1';
+            lfsrDecStage.shockwaves.push(new Shockwave(x, 152, flipped ? '#f59e0b' : '#38bdf8', flipped ? 26 : 18));
+            if (flipped) lfsrDecStage.shockwaves.push(new Shockwave(x, 152, '#22c55e', 16));
+            lfsrDecStage.tags.push(new FloatingLogicTag({
+              x, y: 130,
+              title: `${ctBits[i]}⊕${ks8[i]}=${decBits[i]}`,
+              sub: flipped ? 'K=1: FLIP!' : 'K=0: TETAP',
+              color: flipped ? '#f59e0b' : '#38bdf8',
+              life: 1.15 / speed
+            }));
+            // 2. XOR Dekripsi -> Plaintext Pulih socket (y=212)
+            lfsrDecStage.packets.push(new PhysicsPacket({
+              p0: { x, y: 152 },
+              cp: { x: x + 8, y: 182 },
+              p1: { x, y: 212 },
+              label: decBits[i],
+              color: '#22c55e',
+              duration: dur2,
+              hold: 0.14 / speed,
+              onArrive: () => {
+                if (myRunId !== lfsrDecStage.runId) return;
+                lfsrDecStage.decRevealed[i] = true;
+                sfx.playKeystreamEmit(decBits[i]);
+                lfsrDecStage.decSprings[i].impulse(4.5);
+                lfsrDecStage.shockwaves.push(new Shockwave(x, 212, '#22c55e', 18));
+                updateDecText();
+                runBit(i + 1);
+              }
+            }));
+          }
+        }));
+      };
+      runBit(0);
+    }
+
+    function drawLFSRXorStage(dt) {
+      const ctx = lfsrXorStage.canvas.ctx;
+      const w = lfsrXorStage.canvas.width || 800;
+      const h = lfsrXorStage.canvas.height || 250;
+      if (w === 0) return;
+
+      lfsrXorStage.xorSprings.forEach(s => s.step(dt));
+      lfsrXorStage.ctSprings.forEach(s => s.step(dt));
+      lfsrXorStage.packets.forEach(p => p.update(dt));
+      lfsrXorStage.packets = lfsrXorStage.packets.filter(p => !p.done);
+      lfsrXorStage.shockwaves.forEach(sw => sw.step(dt));
+      lfsrXorStage.shockwaves = lfsrXorStage.shockwaves.filter(sw => !sw.done);
+      lfsrXorStage.tags.forEach(t => t.step(dt));
+      lfsrXorStage.tags = lfsrXorStage.tags.filter(t => !t.done);
+
+      ctx.clearRect(0, 0, w, h);
+      const startX = Math.max(120, (w - 8 * 54) / 2 + 60);
+
+      const rows = [
+        { label: 'Plaintext (P)', y: 38, color: '#38bdf8' },
+        { label: 'Keystream (K)', y: 92, color: '#a855f7' },
+        { label: 'XOR Enkripsi (P⊕K)', y: 152, color: '#f59e0b' },
+        { label: 'Ciphertext (C)', y: 212, color: '#fb7185' }
+      ];
+
+      ctx.font = '11px ui-monospace, monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      rows.forEach(r => {
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillText(r.label, 14, r.y);
+      });
+
+      for (let i = 0; i < 8; i++) {
+        const x = startX + i * 54;
+        if (lfsrXorStage.activeCol === i) {
+          ctx.fillStyle = 'rgba(245, 158, 11, 0.1)';
+          ctx.fillRect(x - 22, 16, 44, h - 32);
+        }
+        // Vertical guide
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(x, 38);
+        ctx.lineTo(x, 212);
+        ctx.stroke();
+
+        // P bit
+        drawBitPill(ctx, x, 38, lfsrXorStage.ptBits[i], '#38bdf8', 1);
+        // K bit
+        const ksShown = lfsrXorStage.ksRevealed[i];
+        drawBitPill(ctx, x, 92, ksShown ? lfsrXorStage.ksBits[i] : '?', ksShown ? '#a855f7' : '#334155', 1);
+        // XOR Enkripsi gate
+        drawBitPill(ctx, x, 152, lfsrXorStage.xorLabels[i] || '⊕', '#f59e0b', lfsrXorStage.xorSprings[i].x);
+        // C bit
+        const ctShown = lfsrXorStage.ctRevealed[i];
+        drawBitPill(ctx, x, 212, ctShown ? lfsrXorStage.ctBits[i] : '?', ctShown ? '#fb7185' : '#334155', lfsrXorStage.ctSprings[i].x);
+      }
+
+      lfsrXorStage.shockwaves.forEach(sw => sw.draw(ctx));
+      lfsrXorStage.packets.forEach(p => p.draw(ctx));
+      lfsrXorStage.tags.forEach(t => t.draw(ctx));
+    }
+
+    function drawLFSRDecStage(dt) {
+      const ctx = lfsrDecStage.canvas.ctx;
+      const w = lfsrDecStage.canvas.width || 800;
+      const h = lfsrDecStage.canvas.height || 250;
+      if (w === 0) return;
+
+      lfsrDecStage.xorSprings.forEach(s => s.step(dt));
+      lfsrDecStage.decSprings.forEach(s => s.step(dt));
+      lfsrDecStage.packets.forEach(p => p.update(dt));
+      lfsrDecStage.packets = lfsrDecStage.packets.filter(p => !p.done);
+      lfsrDecStage.shockwaves.forEach(sw => sw.step(dt));
+      lfsrDecStage.shockwaves = lfsrDecStage.shockwaves.filter(sw => !sw.done);
+      lfsrDecStage.tags.forEach(t => t.step(dt));
+      lfsrDecStage.tags = lfsrDecStage.tags.filter(t => !t.done);
+
+      ctx.clearRect(0, 0, w, h);
+      const startX = Math.max(120, (w - 8 * 54) / 2 + 60);
+
+      const rows = [
+        { label: 'Ciphertext (C)', y: 38, color: '#fb7185' },
+        { label: 'Keystream (K)', y: 92, color: '#a855f7' },
+        { label: 'XOR Dekripsi (C⊕K)', y: 152, color: '#f59e0b' },
+        { label: 'Plaintext Pulih (P)', y: 212, color: '#22c55e' }
+      ];
+
+      ctx.font = '11px ui-monospace, monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      rows.forEach(r => {
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillText(r.label, 14, r.y);
+      });
+
+      for (let i = 0; i < 8; i++) {
+        const x = startX + i * 54;
+        if (lfsrDecStage.activeCol === i) {
+          ctx.fillStyle = 'rgba(34, 197, 94, 0.1)';
+          ctx.fillRect(x - 22, 16, 44, h - 32);
+        }
+        // Vertical guide
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(x, 38);
+        ctx.lineTo(x, 212);
+        ctx.stroke();
+
+        // C bit
+        const ctShown = lfsrDecStage.ctRevealed[i];
+        drawBitPill(ctx, x, 38, ctShown ? lfsrDecStage.ctBits[i] : '?', ctShown ? '#fb7185' : '#334155', 1);
+        // K bit
+        const ksShown = lfsrDecStage.ksRevealed[i];
+        drawBitPill(ctx, x, 92, ksShown ? lfsrDecStage.ksBits[i] : '?', ksShown ? '#a855f7' : '#334155', 1);
+        // XOR Dekripsi gate
+        drawBitPill(ctx, x, 152, lfsrDecStage.xorLabels[i] || '⊕', '#f59e0b', lfsrDecStage.xorSprings[i].x);
+        // Dec bit
+        const decShown = lfsrDecStage.decRevealed[i];
+        drawBitPill(ctx, x, 212, decShown ? lfsrDecStage.decBits[i] : '?', decShown ? '#22c55e' : '#334155', lfsrDecStage.decSprings[i].x);
+      }
+
+      lfsrDecStage.shockwaves.forEach(sw => sw.draw(ctx));
+      lfsrDecStage.packets.forEach(p => p.draw(ctx));
+      lfsrDecStage.tags.forEach(t => t.draw(ctx));
+    }
+
+    function drawBitPill(ctx, x, y, text, color, scale = 1) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale, scale);
+      ctx.beginPath();
+      ctx.roundRect(-14, -12, 28, 24, 6);
+      ctx.fillStyle = '#0f172a';
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = color;
+      ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 12px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(text), 0, 0.5);
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 4. SIMULASI 3: TRIVIUM 288-BIT NLFSR ARCHITECTURE
+    // =========================================================================
+    function hexToBytes(hex) {
+      const clean = hex.trim().toLowerCase();
+      if (!/^[0-9a-f]{20}$/.test(clean)) return null;
+      const out = [];
+      for (let i = 0; i < 20; i += 2) {
+        out.push(parseInt(clean.slice(i, i + 2), 16));
+      }
+      return out;
+    }
+
+    class TriviumJS {
+      constructor(keyBytes, ivBytes, skipInit = false) {
+        this.s = new Uint8Array(288);
+        for (let i = 0; i < 10; i++) {
+          for (let b = 0; b < 8; b++) {
+            this.s[i * 8 + b] = (keyBytes[i] >> b) & 1;
+            this.s[93 + i * 8 + b] = (ivBytes[i] >> b) & 1;
+          }
+        }
+        this.s[285] = 1;
+        this.s[286] = 1;
+        this.s[287] = 1;
+        if (!skipInit) {
+          for (let i = 0; i < 1152; i++) this.step();
+        }
+      }
+      step() {
+        const s = this.s;
+        const t1 = s[65] ^ s[92];
+        const t2 = s[161] ^ s[176];
+        const t3 = s[242] ^ s[287];
+        const z = t1 ^ t2 ^ t3;
+
+        const t1New = t1 ^ (s[90] & s[91]) ^ s[170];
+        const t2New = t2 ^ (s[174] & s[175]) ^ s[263];
+        const t3New = t3 ^ (s[285] & s[286]) ^ s[68];
+
+        for (let i = 92; i > 0; i--) s[i] = s[i - 1];
+        s[0] = t3New;
+        for (let i = 176; i > 93; i--) s[i] = s[i - 1];
+        s[93] = t1New;
+        for (let i = 287; i > 177; i--) s[i] = s[i - 1];
+        s[177] = t2New;
+
+        return z;
+      }
+      generateBytes(n) {
+        const out = [];
+        for (let i = 0; i < n; i++) {
+          let val = 0;
+          for (let b = 0; b < 8; b++) val |= (this.step() << b);
+          out.push(val);
+        }
+        return out;
+      }
+    }
+
+    const trivStage = {
+      canvas: new HiDPICanvas('triv-canvas'),
+      sim: null,
+      prevBits: new Uint8Array(288),
+      lastStepInfo: null,
+      gateFormulas: ['', '', ''],
+      zBuffer: [],
+      phase: 'idle', // 'init' | 'stream' | 'idle'
+      initRound: 0,
+      playing: false,
+      playTimer: 0,
+      streamBits: [],
+      allStreamBits: [],
+      autoEncryptTarget: 0,
+      progressSpring: new Spring1D(0, 180, 22),
+      xorSprings: [new Spring1D(1, 360, 20), new Spring1D(1, 360, 20), new Spring1D(1, 360, 20)],
+      gateSprings: [new Spring1D(1, 360, 20), new Spring1D(1, 360, 20), new Spring1D(1, 360, 20)],
+      outSpring: new Spring1D(1, 380, 18),
+      packets: [],
+      shockwaves: []
+    };
+    stages.trivium = trivStage;
+
+    async function deriveTriviumKeyFromPass() {
+      const pass = document.getElementById('triv-pass').value;
+      const infoEl = document.getElementById('triv-kdf-info');
+      if (!pass) {
+        infoEl.textContent = 'Masukkan password terlebih dahulu untuk di-hash menjadi Key 80-bit.';
+        return;
+      }
+      sfx.unlock();
+      sfx.playUI('click');
+
+      const data = new TextEncoder().encode(pass);
+      let keyHex = '';
+      let modeNote = '';
+
+      if (window.crypto && window.crypto.subtle) {
+        const hashBuf = await crypto.subtle.digest('SHA-256', data);
+        const bytes = Array.from(new Uint8Array(hashBuf)).slice(0, 10);
+        keyHex = bytes.map(b => b.toString(16).padStart(2, '0')).join('');
+      } else {
+        // Fallback hash deterministik 80-bit jika dibuka via file:// tanpa crypto.subtle
+        const out = new Uint8Array(10);
+        let h1 = 0x811c9dc5;
+        let h2 = 0x9e3779b9;
+        for (let i = 0; i < data.length; i++) {
+          h1 = Math.imul(h1 ^ data[i], 0x01000193) >>> 0;
+          h2 = Math.imul(h2 + data[i] + i, 0x85ebca6b) >>> 0;
+        }
+        for (let i = 0; i < 10; i++) {
+          h1 = Math.imul(h1 ^ (h2 >>> (i % 16)), 0x01000193) >>> 0;
+          out[i] = (h1 ^ (h2 >>> ((i * 3) % 24))) & 0xff;
+        }
+        keyHex = Array.from(out).map(b => b.toString(16).padStart(2, '0')).join('');
+        modeNote = ' (fallback non-HTTPS)';
+      }
+
+      document.getElementById('triv-key').value = keyHex;
+      infoEl.textContent = `SHA-256("${pass}")${modeNote} → 80-bit pertama: ${keyHex} (kolom Key 80-bit sudah terisi)`;
+      resetTrivEncWaiting();
+    }
+
+    function randomizeTriviumIV() {
+      sfx.unlock();
+      sfx.playUI('click');
+      const bytes = new Uint8Array(10);
+      crypto.getRandomValues(bytes);
+      const ivHex = Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');
+      document.getElementById('triv-iv').value = ivHex;
+      document.getElementById('triv-kdf-info').textContent = `IV 80-bit acak baru dihasilkan: ${ivHex} (siap dipakai untuk pesan baru)`;
+      resetTrivEncWaiting();
+    }
+
+    function presetEstream() {
+      sfx.unlock();
+      sfx.playUI('click');
+      document.getElementById('triv-pass').value = '';
+      document.getElementById('triv-key').value = '00000000000000000000';
+      document.getElementById('triv-iv').value = '00000000000000000000';
+      document.getElementById('triv-kdf-info').textContent = 'Mode Test Vector eSTREAM: Key = 00000000000000000000, IV = 00000000000000000000';
+      runTriviumUI(true);
+    }
+
+    function runTriviumUI(animateInit = false) {
+      if (animateInit) {
+        sfx.unlock();
+        sfx.playUI('click');
+      }
+      const key = hexToBytes(document.getElementById('triv-key').value);
+      const iv = hexToBytes(document.getElementById('triv-iv').value);
+      if (!key || !iv) {
+        alert('Key dan IV harus 20 karakter heksadesimal (80 bit).');
+        return;
+      }
+      const tBits = new TriviumJS(key, iv);
+      let first16 = '';
+      for (let i = 0; i < 16; i++) first16 += tBits.step();
+
+      const tBytes = new TriviumJS(key, iv);
+      const ks16 = tBytes.generateBytes(16);
+      const ksHex = ks16.map(b => b.toString(16).padStart(2, '0')).join('');
+
+      document.getElementById('triv-out').textContent =
+        `16 bit keystream pertama : ${first16}\n` +
+        `16 byte keystream (hex)  : ${ksHex}\n` +
+        `8 byte pertama           : ${ksHex.slice(0, 16)}`;
+
+      // Setup visual Trivium instance
+      trivStage.sim = new TriviumJS(key, iv, animateInit && !REDUCED_MOTION);
+      trivStage.prevBits = new Uint8Array(trivStage.sim.s);
+      trivStage.lastStepInfo = null;
+      trivStage.zBuffer = [];
+      trivStage.streamBits = [];
+      trivStage.allStreamBits = [];
+      trivStage.autoEncryptTarget = 0;
+      trivStage.playing = false;
+      document.getElementById('triv-play-btn').textContent = 'Play Stream';
+
+      if (animateInit && !REDUCED_MOTION) {
+        const pt = document.getElementById('triv-pt').value || 'TRPL';
+        const count = Math.min(12, new TextEncoder().encode(pt).length);
+        trivStage.autoEncryptTarget = count * 8;
+        trivStage.phase = 'init';
+        trivStage.initRound = 0;
+        trivStage.progressSpring.snap(0);
+        document.getElementById('triv-hud-phase').textContent = 'Fase 1: Inisialisasi (1152 putaran)';
+        setCausalBar(
+          'triv-causal',
+          `Memuat Key 80-bit + IV 80-bit + 111`,
+          `Difusi avalanche 1152 putaran (4 × 288 bit)`,
+          `3 NLFSR (A→B→C→A) mencampur state tanpa output`
+        );
+        resetTrivEncWaiting();
+      } else {
+        trivStage.phase = 'stream';
+        trivStage.initRound = 1152;
+        trivStage.progressSpring.snap(1);
+        document.getElementById('triv-hud-phase').textContent = 'Fase 2: Pembangkitan Keystream';
+        document.getElementById('triv-hud-round').textContent = 'Putaran: 1152 / 1152';
+        setCausalBar(
+          'triv-causal',
+          `State 288-bit siap setelah 1152 putaran`,
+          `Key & IV telah terdifusi merata ke A, B, C`,
+          `Tekan Step (+1 bit) atau Play Stream untuk melihat z_i`
+        );
+        resetTrivEncWaiting();
+      }
+    }
+
+    function trivStepOnceUI() {
+      sfx.unlock();
+      if (trivStage.packets.length > 0) return;
+      if (!trivStage.sim) runTriviumUI(false);
+      if (trivStage.phase === 'init') {
+        while (trivStage.initRound < 1152) {
+          trivStage.sim.step();
+          trivStage.initRound++;
+        }
+        trivStage.phase = 'stream';
+        trivStage.progressSpring.setTarget(1);
+      }
+      trivStage.prevBits = new Uint8Array(trivStage.sim.s);
+      const s = trivStage.sim.s;
+      const t1 = s[65] ^ s[92];
+      const t2 = s[161] ^ s[176];
+      const t3 = s[242] ^ s[287];
+      const aAnd = s[90] & s[91];
+      const bAnd = s[174] & s[175];
+      const cAnd = s[285] & s[286];
+      const t1New = t1 ^ aAnd ^ s[170];
+      const t2New = t2 ^ bAnd ^ s[263];
+      const t3New = t3 ^ cAnd ^ s[68];
+
+      const z = trivStage.sim.step();
+      let flippedCount = 0;
+      for (let i = 0; i < 288; i++) {
+        if (trivStage.sim.s[i] !== trivStage.prevBits[i]) flippedCount++;
+      }
+      trivStage.lastStepInfo = { t1, t2, t3, z, t1New, t2New, t3New, flippedCount };
+      trivStage.zBuffer = [];
+
+      const w = trivStage.canvas.width || 800;
+      const matX = 20;
+      const matW = Math.min(w * 0.64, 600);
+      const outPos = { x: w - 52, y: 295 };
+      const gxXor = matX + matW + 34;
+      const gxAnd = matX + matW + 96;
+
+      const speed = getTriviumT1Speed();
+      const tapDur = 0.28 / speed;
+      const andDur = 0.28 / speed;
+      const zDur = 0.45 / speed;
+      const fbDur = 0.52 / speed;
+
+      trivStage.gateFormulas = [
+        `${t1}⊕AND(${aAnd})⊕${s[170]}=${t1New}`,
+        `${t2}⊕AND(${bAnd})⊕${s[263]}=${t2New}`,
+        `${t3}⊕AND(${cAnd})⊕${s[68]}=${t3New}`
+      ];
+
+      const regMeta = [
+        { start: 0, len: 93, mid: 65, and1: 90, end: 92, ffIdx: 170, ffReg: 1, ffStart: 93, ffLen: 84, ffVal: s[170], andVal: `${s[90]}&${s[91]}`, midVal: s[65], endVal: s[92] },
+        { start: 93, len: 84, mid: 161, and1: 174, end: 176, ffIdx: 263, ffReg: 2, ffStart: 177, ffLen: 111, ffVal: s[263], andVal: `${s[174]}&${s[175]}`, midVal: s[161], endVal: s[176] },
+        { start: 177, len: 111, mid: 242, and1: 285, end: 287, ffIdx: 68, ffReg: 0, ffStart: 0, ffLen: 93, ffVal: s[68], andVal: `${s[285]}&${s[286]}`, midVal: s[242], endVal: s[287] }
+      ];
+      const fbTargets = [
+        { fromY: 53, toY: 125, val: t1New, color: '#38bdf8', tag: '→B[0]' },
+        { fromY: 125, toY: 197, val: t2New, color: '#a855f7', tag: '→C[0]' },
+        { fromY: 197, toY: 53, val: t3New, color: '#22c55e', tag: '→A[0]' }
+      ];
+      const tVals = [
+        { name: 't1', val: t1, color: '#38bdf8' },
+        { name: 't2', val: t2, color: '#a855f7' },
+        { name: 't3', val: t3, color: '#22c55e' }
+      ];
+
+      // Run one register at a time (A -> B -> C):
+      // Step A: XOR taps -> XOR node (t_i)
+      // Step B: At XOR node, t_i splits: (1) directly to z_i, AND (2) into AND⊕ with AND(a&b) + FF bit
+      // Step C: At AND⊕, transformed tNew -> IN[0] of next register
+      const runReg = (idx) => {
+        if (idx >= 3) return;
+        const rm = regMeta[idx];
+        const regY = 53 + idx * 72;
+        const cellW = matW / rm.len;
+        const xMid = matX + (rm.mid - rm.start) * cellW + cellW / 2;
+        const xAnd = matX + (rm.and1 - rm.start + 0.5) * cellW;
+        const xEnd = matX + (rm.end - rm.start) * cellW + cellW / 2;
+        const ffY = 53 + rm.ffReg * 72;
+        const xFf = matX + (rm.ffIdx - rm.ffStart) * (matW / rm.ffLen) + 2;
+        const tv = tVals[idx];
+        const fb = fbTargets[idx];
+        const popDur = 0.14 / speed;
+        const popHold = 0.24 / speed;
+
+        // Phase 1: Pop out from both orange boxes & pause
+        sfx.playBitLaunch(rm.midVal, idx);
+        trivStage.packets.push(new PhysicsPacket({
+          p0: { x: xMid, y: regY },
+          cp: { x: xMid, y: regY - 12 },
+          p1: { x: xMid, y: regY - 22 },
+          label: rm.midVal,
+          color: '#f59e0b',
+          duration: popDur,
+          hold: popHold
+        }));
+        trivStage.packets.push(new PhysicsPacket({
+          p0: { x: xEnd, y: regY },
+          cp: { x: xEnd, y: regY - 12 },
+          p1: { x: xEnd, y: regY - 22 },
+          label: rm.endVal,
+          color: '#f59e0b',
+          duration: popDur,
+          hold: popHold,
+          onArrive: () => {
+            // Phase 2: Glide together into t_i node
+            trivStage.packets.push(new PhysicsPacket({
+              p0: { x: xMid, y: regY - 22 },
+              cp: { x: (xMid + gxXor) / 2, y: regY - 28 },
+              p1: { x: gxXor, y: regY - 8 },
+              label: rm.midVal,
+              color: '#f59e0b',
+              duration: tapDur
+            }));
+            trivStage.packets.push(new PhysicsPacket({
+              p0: { x: xEnd, y: regY - 22 },
+              cp: { x: (xEnd + gxXor) / 2, y: regY + 12 },
+              p1: { x: gxXor, y: regY + 8 },
+              label: rm.endVal,
+              color: '#f59e0b',
+              duration: tapDur,
+              onArrive: () => {
+                // Phase 3: XOR collision at t_i -> result pops above t_i & pauses
+                sfx.playXorImpact(tv.val, 0.7);
+                trivStage.xorSprings[idx].impulse(5.5);
+                trivStage.shockwaves.push(new Shockwave(gxXor, regY, '#f59e0b', 20));
+
+                trivStage.packets.push(new PhysicsPacket({
+                  p0: { x: gxXor, y: regY },
+                  cp: { x: gxXor, y: regY - 14 },
+                  p1: { x: gxXor, y: regY - 26 },
+                  label: `${rm.midVal}⊕${rm.endVal}=${tv.val}`,
+                  color: tv.color,
+                  duration: popDur,
+                  hold: 0.30 / speed,
+                  onArrive: () => {
+                    // Phase 4: Glide to z_i collector
+                    trivStage.packets.push(new PhysicsPacket({
+                      p0: { x: gxXor, y: regY - 26 },
+                      cp: { x: w * 0.88, y: 185 },
+                      p1: outPos,
+                      label: `${tv.name}:${tv.val}`,
+                      color: tv.color,
+                      duration: zDur,
+                      shape: 'out-right',
+                      onArrive: () => {
+                        trivStage.zBuffer.push({ name: tv.name, val: tv.val, color: tv.color });
+                        sfx.playRegisterLand(idx, tv.val);
+                        trivStage.outSpring.impulse(4.0);
+                        trivStage.shockwaves.push(new Shockwave(outPos.x, outPos.y, tv.color, 20));
+                        if (trivStage.zBuffer.length === 3) {
+                          trivStage.streamBits.push(z);
+                          if (trivStage.streamBits.length > 32) trivStage.streamBits.shift();
+                          trivStage.allStreamBits.push(z);
+                          sfx.playKeystreamEmit(z);
+                          trivStage.outSpring.impulse(6.5);
+                          trivStage.shockwaves.push(new Shockwave(outPos.x, outPos.y, '#22c55e', 32));
+                          document.getElementById('triv-hud-round').textContent = `Keystream emitted: ${trivStage.allStreamBits.length} bit`;
+
+                          const pt = document.getElementById('triv-pt').value || 'TRPL';
+                          const neededBits = Math.min(12, new TextEncoder().encode(pt).length) * 8;
+                          if (trivStage.allStreamBits.length < neededBits) {
+                            syncTrivEncProgress();
+                          } else if (trivStage.allStreamBits.length === neededBits) {
+                            syncTrivEncProgress();
+                            if (trivStage.autoEncryptTarget > 0) {
+                              trivStage.playing = false;
+                              trivStage.autoEncryptTarget = 0;
+                              document.getElementById('triv-play-btn').textContent = 'Play Stream';
+                            }
+                            runTriviumEncAnim(true);
+                          }
+                        }
+
+                        // Step B2 (after z_i finishes): Pop out t_i, FF, and AND(a&b), pause, then glide to AND⊕
+                        trivStage.packets.push(new PhysicsPacket({
+                          p0: { x: gxXor, y: regY },
+                          cp: { x: gxXor, y: regY - 12 },
+                          p1: { x: gxXor, y: regY - 22 },
+                          label: `${tv.name}:${tv.val}`,
+                          color: tv.color,
+                          duration: popDur,
+                          hold: popHold
+                        }));
+                        trivStage.packets.push(new PhysicsPacket({
+                          p0: { x: xFf, y: ffY },
+                          cp: { x: xFf, y: ffY - 10 },
+                          p1: { x: xFf, y: ffY - 20 },
+                          label: `FF:${rm.ffVal}`,
+                          color: '#94a3b8',
+                          duration: popDur,
+                          hold: popHold
+                        }));
+                        trivStage.packets.push(new PhysicsPacket({
+                          p0: { x: xAnd, y: regY },
+                          cp: { x: xAnd, y: regY + 12 },
+                          p1: { x: xAnd, y: regY + 22 },
+                          label: `AND:${rm.andVal}`,
+                          color: '#fb7185',
+                          duration: popDur,
+                          hold: popHold,
+                          onArrive: () => {
+                            trivStage.packets.push(new PhysicsPacket({
+                              p0: { x: gxXor, y: regY - 22 },
+                              cp: { x: (gxXor + gxAnd) / 2, y: regY - 24 },
+                              p1: { x: gxAnd, y: regY - 14 },
+                              label: `${tv.name}:${tv.val}`,
+                              color: tv.color,
+                              duration: andDur
+                            }));
+                            trivStage.packets.push(new PhysicsPacket({
+                              p0: { x: xFf, y: ffY - 20 },
+                              cp: { x: (xFf + gxAnd) / 2, y: (ffY + regY) / 2 },
+                              p1: { x: gxAnd, y: regY },
+                              label: `FF:${rm.ffVal}`,
+                              color: '#94a3b8',
+                              duration: andDur
+                            }));
+                            trivStage.packets.push(new PhysicsPacket({
+                              p0: { x: xAnd, y: regY + 22 },
+                              cp: { x: (xAnd + gxAnd) / 2, y: regY + 26 },
+                              p1: { x: gxAnd, y: regY + 14 },
+                              label: `AND:${rm.andVal}`,
+                              color: '#fb7185',
+                              duration: andDur,
+                              onArrive: () => {
+                                sfx.playXorImpact(fb.val, 0.75);
+                                trivStage.gateSprings[idx].impulse(5.0);
+                                trivStage.shockwaves.push(new Shockwave(gxAnd, regY, '#f59e0b', 24));
+
+                                // Step C: Non-linear feedback -> pause at IN[0], then insert
+                                trivStage.packets.push(new PhysicsPacket({
+                                  p0: { x: gxAnd - 24, y: fb.fromY },
+                                  cp: { x: matX + matW * 0.5, y: (fb.fromY + fb.toY) / 2 - 22 },
+                                  p1: { x: matX + 4, y: fb.toY },
+                                  label: `${fb.tag}:${fb.val}`,
+                                  color: fb.color,
+                                  duration: fbDur,
+                                  hold: 0.30 / speed,
+                                  shape: 'return-left',
+                                  onArrive: () => {
+                                    sfx.playRegisterLand(idx, fb.val);
+                                    trivStage.shockwaves.push(new Shockwave(matX + 4, fb.toY, fb.color, 20));
+                                    runReg(idx + 1);
+                                  }
+                                }));
+                              }
+                            }));
+                          }
+                        }));
+                      }
+                    }));
+                  }
+                }));
+              }
+            }));
+          }
+        }));
+      };
+      runReg(0);
+      setCausalBar(
+        'triv-causal',
+        `z_i = ${z} & Δ ${flippedCount}/288 bit bergeser`,
+        `t1(${t1})⊕t2(${t2})⊕t3(${t3}) = ${z}`,
+        `A→B(${t1New}), B→C(${t2New}), C→A(${t3New}) via gerbang AND⊕`
+      );
+      document.getElementById('triv-hud-phase').textContent = 'Fase 2: Pembangkitan Keystream';
+      document.getElementById('triv-hud-round').textContent = `Keystream emitted: ${trivStage.streamBits.length} bit`;
+    }
+
+    function trivTogglePlay() {
+      sfx.unlock();
+      sfx.playUI('click');
+      trivStage.playing = !trivStage.playing;
+      document.getElementById('triv-play-btn').textContent = trivStage.playing ? 'Pause Stream' : 'Play Stream';
+    }
+
+    function drawTriviumStage(dt) {
+      const ctx = trivStage.canvas.ctx;
+      const w = trivStage.canvas.width || 800;
+      const h = trivStage.canvas.height || 360;
+      if (w === 0 || !trivStage.sim) return;
+
+      // Advance init phase in smooth batches scaled by Trivium T1 speed
+      const speed = getTriviumT1Speed();
+      if (trivStage.phase === 'init') {
+        trivStage.prevBits = new Uint8Array(trivStage.sim.s);
+        const batch = Math.min(Math.max(1, Math.round(16 * speed)), 1152 - trivStage.initRound);
+        for (let i = 0; i < batch; i++) trivStage.sim.step();
+        let flippedBatch = 0;
+        for (let i = 0; i < 288; i++) {
+          if (trivStage.sim.s[i] !== trivStage.prevBits[i]) flippedBatch++;
+        }
+        trivStage.initRound += batch;
+        trivStage.progressSpring.setTarget(trivStage.initRound / 1152);
+        sfx.playTriviumInitTick(trivStage.initRound / 1152);
+        document.getElementById('triv-hud-round').textContent = `Putaran: ${trivStage.initRound} / 1152`;
+        setCausalBar(
+          'triv-causal',
+          `Δ ${flippedBatch}/288 bit berubah (putaran ${trivStage.initRound}/1152)`,
+          `Difusi avalanche mencampur Key + IV + bit 111`,
+          `3 NLFSR saling mengumpan balik tanpa menghasilkan output`
+        );
+        if (trivStage.initRound >= 1152) {
+          trivStage.phase = 'stream';
+          sfx.playTriviumInitComplete();
+          document.getElementById('triv-hud-phase').textContent = 'Fase 2: Pembangkitan Keystream';
+          trivStage.gateSprings.forEach(gs => gs.impulse(5));
+          trivStage.shockwaves.push(new Shockwave(w / 2, h / 2, '#38bdf8', 70));
+          if (trivStage.autoEncryptTarget > 0) {
+            trivStage.playing = true;
+            document.getElementById('triv-play-btn').textContent = 'Pause Stream';
+            syncTrivEncProgress();
+          }
+        }
+      } else if (trivStage.playing && trivStage.packets.length === 0) {
+        trivStage.playTimer += dt;
+        if (trivStage.playTimer >= 0.22 / speed) {
+          trivStage.playTimer = 0;
+          trivStepOnceUI();
+        }
+      }
+
+      trivStage.progressSpring.step(dt);
+      trivStage.xorSprings.forEach(xs => xs.step(dt));
+      trivStage.gateSprings.forEach(gs => gs.step(dt));
+      trivStage.outSpring.step(dt);
+      trivStage.packets.forEach(p => p.update(dt));
+      trivStage.packets = trivStage.packets.filter(p => !p.done);
+      trivStage.shockwaves.forEach(sw => sw.step(dt));
+      trivStage.shockwaves = trivStage.shockwaves.filter(sw => !sw.done);
+
+      ctx.clearRect(0, 0, w, h);
+
+      const regs = [
+        { name: 'Register A (93 bit)', start: 0, len: 93, y: 42, color: '#38bdf8', xorTaps: [65, 92], andTaps: [90, 91], ffTap: 68 },
+        { name: 'Register B (84 bit)', start: 93, len: 84, y: 114, color: '#a855f7', xorTaps: [161, 176], andTaps: [174, 175], ffTap: 170 },
+        { name: 'Register C (111 bit)', start: 177, len: 111, y: 186, color: '#22c55e', xorTaps: [242, 287], andTaps: [285, 286], ffTap: 263 }
+      ];
+
+      ctx.font = '10px ui-monospace, monospace';
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillText('■ Oranye: XOR', w - 210, 16);
+      ctx.fillStyle = '#fb7185';
+      ctx.fillText('■ Merah: AND', w - 115, 16);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillText('■ Putih: FF', w - 16, 16);
+
+      const matX = 20;
+      const matW = Math.min(w * 0.64, 600);
+
+      // Draw subtle dashed cross-register feedback guide arcs into IN[0]
+      const gxGuide = matX + matW + 96 - 24;
+      const arcs = [
+        { fromY: 53, toY: 125, color: 'rgba(56, 189, 248, 0.28)' },
+        { fromY: 125, toY: 197, color: 'rgba(168, 85, 247, 0.28)' },
+        { fromY: 197, toY: 53, color: 'rgba(34, 197, 94, 0.28)' }
+      ];
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.lineWidth = 1.5;
+      arcs.forEach(a => {
+        ctx.strokeStyle = a.color;
+        ctx.beginPath();
+        ctx.moveTo(gxGuide, a.fromY);
+        ctx.quadraticCurveTo(matX + matW * 0.5, (a.fromY + a.toY) / 2 - 22, matX + 4, a.toY);
+        ctx.stroke();
+      });
+      ctx.restore();
+
+      regs.forEach((reg, idx) => {
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'bold 11px ui-monospace, monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(reg.name, matX, reg.y - 10);
+        ctx.fillStyle = '#475569';
+        ctx.font = '9px ui-monospace, monospace';
+        ctx.fillText('IN[0]→', matX, reg.y + 34);
+
+        const cellW = matW / reg.len;
+        for (let i = 0; i < reg.len; i++) {
+          const bitIdx = reg.start + i;
+          const val = trivStage.sim.s[bitIdx];
+          const isXorTap = reg.xorTaps.includes(bitIdx);
+          const isAndTap = reg.andTaps.includes(bitIdx);
+          const isFfTap = reg.ffTap === bitIdx;
+          const x = matX + i * cellW;
+          ctx.fillStyle = val ? reg.color : '#1e293b';
+          ctx.globalAlpha = val ? 0.9 : 0.65;
+          ctx.fillRect(x, reg.y, Math.max(1.5, cellW - 1), 22);
+          ctx.globalAlpha = 1;
+          if (isXorTap || isAndTap || isFfTap) {
+            ctx.strokeStyle = isAndTap ? '#fb7185' : (isFfTap ? '#e2e8f0' : '#f59e0b');
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(x, reg.y - 2, Math.max(2, cellW), 26);
+          }
+        }
+
+        // Linear XOR node (t1 / t2 / t3)
+        const gxXor = matX + matW + 34;
+        const gy = reg.y + 11;
+        ctx.save();
+        ctx.translate(gxXor, gy);
+        ctx.scale(trivStage.xorSprings[idx].x, trivStage.xorSprings[idx].x);
+        ctx.beginPath();
+        ctx.arc(0, 0, 15, 0, Math.PI * 2);
+        ctx.fillStyle = '#0f172a';
+        ctx.fill();
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = '#e0f2fe';
+        ctx.font = 'bold 10px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`t${idx + 1}`, 0, 0);
+        ctx.restore();
+
+        // Non-linear AND⊕ gate node
+        const gx = matX + matW + 96;
+        ctx.save();
+        ctx.translate(gx, gy);
+        ctx.scale(trivStage.gateSprings[idx].x, trivStage.gateSprings[idx].x);
+        ctx.beginPath();
+        ctx.roundRect(-24, -14, 48, 28, 7);
+        ctx.fillStyle = '#0f172a';
+        ctx.fill();
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = '#fbbf24';
+        ctx.font = 'bold 10px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('AND⊕', 0, 0);
+        ctx.restore();
+
+        if (trivStage.gateFormulas[idx]) {
+          ctx.fillStyle = '#fbbf24';
+          ctx.font = '9px ui-monospace, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(trivStage.gateFormulas[idx], gx, gy - 20);
+        }
+      });
+
+      // Init progress bar
+      const barY = 248;
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.roundRect(matX, barY, matW, 10, 5);
+      ctx.fill();
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.roundRect(matX, barY, Math.max(0, matW * trivStage.progressSpring.x), 10, 5);
+      ctx.fill();
+
+      // Output z_i node & 3-bit collector slots
+      const outPos = { x: w - 52, y: 295 };
+      const slotColors = ['#38bdf8', '#a855f7', '#22c55e'];
+      for (let sIdx = 0; sIdx < 3; sIdx++) {
+        const sx = outPos.x - 28 + sIdx * 28;
+        const sy = outPos.y - 34;
+        const item = trivStage.zBuffer[sIdx];
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = item ? slotColors[sIdx] : '#334155';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(sx - 10, sy - 10, 20, 20, 4);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = item ? '#fff' : '#475569';
+        ctx.font = 'bold 10px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(item ? String(item.val) : '?', sx, sy + 0.5);
+      }
+      if (trivStage.zBuffer.length === 3) {
+        const zRes = trivStage.zBuffer[0].val ^ trivStage.zBuffer[1].val ^ trivStage.zBuffer[2].val;
+        ctx.fillStyle = '#4ade80';
+        ctx.font = 'bold 9px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${trivStage.zBuffer[0].val}⊕${trivStage.zBuffer[1].val}⊕${trivStage.zBuffer[2].val}=${zRes}`, outPos.x, outPos.y - 50);
+      }
+      ctx.save();
+      ctx.translate(outPos.x, outPos.y);
+      ctx.scale(trivStage.outSpring.x, trivStage.outSpring.x);
+      ctx.beginPath();
+      ctx.arc(0, 0, 20, 0, Math.PI * 2);
+      ctx.fillStyle = '#0f172a';
+      ctx.fill();
+      ctx.strokeStyle = '#22c55e';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.fillStyle = '#22c55e';
+      ctx.font = 'bold 13px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('z_i', 0, 0);
+      ctx.restore();
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '11px ui-monospace, monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText('Live Keystream z_i:', matX, 300);
+      trivStage.streamBits.forEach((b, i) => {
+        const bx = matX + 140 + i * 18;
+        if (bx > outPos.x - 36) return;
+        ctx.fillStyle = b ? 'rgba(34, 197, 94, 0.25)' : 'rgba(51, 65, 85, 0.4)';
+        ctx.strokeStyle = b ? '#22c55e' : '#475569';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(bx, 289, 15, 20, 4);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#fff';
+        ctx.textAlign = 'center';
+        ctx.fillText(String(b), bx + 7.5, 300);
+      });
+
+      trivStage.shockwaves.forEach(sw => sw.draw(ctx));
+      trivStage.packets.forEach(p => p.draw(ctx));
+    }
+
+    // =========================================================================
+    // 5. SIMULASI 4: TRIVIUM TEXT ENCRYPTION & DECRYPTION
+    // =========================================================================
+    const trivEncStage = {
+      canvas: new HiDPICanvas('triv-enc-canvas'),
+      ptBytes: [],
+      ksBytes: [],
+      ctBytes: [],
+      ctRevealed: [],
+      ksRevealed: [],
+      activeCol: -1,
+      runId: 0,
+      xorSprings: [],
+      ctSprings: [],
+      packets: [],
+      shockwaves: [],
+      tags: [],
+      inspectByte: null
+    };
+    stages.trivEnc = trivEncStage;
+
+    const trivDecStage = {
+      canvas: new HiDPICanvas('triv-dec-canvas'),
+      ctBytes: [],
+      ksBytes: [],
+      decBytes: [],
+      ctRevealed: [],
+      ksRevealed: [],
+      decRevealed: [],
+      activeCol: -1,
+      runId: 0,
+      xorSprings: [],
+      decSprings: [],
+      packets: [],
+      shockwaves: [],
+      tags: [],
+      inspectByte: null
+    };
+    stages.trivDec = trivDecStage;
+
+    function syncTrivDecWaiting() {
+      const pt = document.getElementById('triv-pt').value || 'TRPL';
+      const ptBytes = Array.from(new TextEncoder().encode(pt));
+      const count = Math.min(12, ptBytes.length);
+
+      trivDecStage.runId++;
+      trivDecStage.packets = [];
+      trivDecStage.tags = [];
+      trivDecStage.inspectByte = null;
+      trivDecStage.activeCol = -1;
+      trivDecStage.ctBytes = Array(count).fill(0);
+      trivDecStage.ksBytes = Array(count).fill(0);
+      trivDecStage.decBytes = Array(count).fill(0);
+      trivDecStage.ctRevealed = Array(count).fill(false);
+      trivDecStage.ksRevealed = Array(count).fill(false);
+      trivDecStage.decRevealed = Array(count).fill(false);
+      trivDecStage.xorSprings = Array.from({ length: count }, () => new Spring1D(1, 340, 20));
+      trivDecStage.decSprings = Array.from({ length: count }, () => new Spring1D(1, 320, 18));
+
+      document.getElementById('triv-dec-hud').textContent = 'Menunggu Tahap 2';
+      setCausalBar(
+        'triv-dec-causal',
+        `Menunggu Ciphertext dari Tahap 2 untuk "${pt}"`,
+        `Tahap 3 akan mendekripsi CT ⊕ Keystream → Plaintext setelah Tahap 2 selesai`,
+        `Ciphertext & Keystream akan dipertemukan di ruang XOR Dekripsi`
+      );
+      document.getElementById('triv-dec-out').textContent =
+        `Ciphertext      : ${'..'.repeat(count)}\n` +
+        `Keystream       : ${'..'.repeat(count)}\n` +
+        `Plaintext Pulih : "${'_'.repeat(count)}"`;
+    }
+
+    function resetTrivEncWaiting() {
+      const pt = document.getElementById('triv-pt').value || 'TRPL';
+      const ptBytes = Array.from(new TextEncoder().encode(pt));
+      const count = Math.min(12, ptBytes.length);
+      const toHex = arr => arr.map(b => b.toString(16).padStart(2, '0')).join('');
+
+      trivEncStage.runId++;
+      trivEncStage.packets = [];
+      trivEncStage.tags = [];
+      trivEncStage.inspectByte = null;
+      trivEncStage.activeCol = -1;
+      trivEncStage.ptBytes = ptBytes.slice(0, count);
+      trivEncStage.ksBytes = Array(count).fill(0);
+      trivEncStage.ctBytes = Array(count).fill(0);
+      trivEncStage.ksRevealed = Array(count).fill(false);
+      trivEncStage.ctRevealed = Array(count).fill(false);
+      trivEncStage.xorSprings = Array.from({ length: count }, () => new Spring1D(1, 340, 20));
+      trivEncStage.ctSprings = Array.from({ length: count }, () => new Spring1D(1, 320, 18));
+
+      document.getElementById('triv-enc-hud').textContent = 'Menunggu inisialisasi 1152 putaran...';
+      setCausalBar(
+        'triv-enc-causal',
+        `Plaintext "${pt}" siap, menunggu keystream Tahap 1`,
+        `Trivium harus menyelesaikan 1152 putaran inisialisasi sebelum menghasilkan keystream`,
+        `Otomatis lanjut ke XOR begitu Tahap 1 selesai`
+      );
+      document.getElementById('triv-enc-out').textContent =
+        `Plaintext  : "${pt}" (hex: ${toHex(ptBytes)})\n` +
+        `Keystream  : (menunggu Tahap 1 selesai)\n` +
+        `Ciphertext : ${'..'.repeat(count)}`;
+      syncTrivDecWaiting();
+    }
+
+    function syncTrivEncProgress() {
+      const pt = document.getElementById('triv-pt').value || 'TRPL';
+      const ptBytes = Array.from(new TextEncoder().encode(pt));
+      const count = Math.min(12, ptBytes.length);
+      const neededBits = count * 8;
+      const readyBits = Math.min(neededBits, trivStage.allStreamBits.length);
+      const readyBytes = Math.floor(readyBits / 8);
+      const toHex = arr => arr.map(b => b.toString(16).padStart(2, '0')).join('');
+
+      trivEncStage.runId++;
+      trivEncStage.packets = [];
+      trivEncStage.tags = [];
+      trivEncStage.inspectByte = null;
+      trivEncStage.activeCol = -1;
+      trivEncStage.ptBytes = ptBytes.slice(0, count);
+      trivEncStage.ksBytes = Array(count).fill(0);
+      trivEncStage.ctBytes = Array(count).fill(0);
+      trivEncStage.ksRevealed = Array(count).fill(false);
+      trivEncStage.ctRevealed = Array(count).fill(false);
+      trivEncStage.xorSprings = Array.from({ length: count }, () => new Spring1D(1, 340, 20));
+      trivEncStage.ctSprings = Array.from({ length: count }, () => new Spring1D(1, 320, 18));
+
+      for (let b = 0; b < readyBytes; b++) {
+        let val = 0;
+        for (let k = 0; k < 8; k++) {
+          val |= (trivStage.allStreamBits[b * 8 + k] << k);
+        }
+        trivEncStage.ksBytes[b] = val;
+        trivEncStage.ksRevealed[b] = true;
+      }
+
+      document.getElementById('triv-enc-hud').textContent = `Mengumpulkan keystream Tahap 1 (${readyBits}/${neededBits} bit • ${readyBytes}/${count} byte)`;
+      setCausalBar(
+        'triv-enc-causal',
+        `Mengumpulkan keystream (${readyBits}/${neededBits} bit) untuk "${pt}"`,
+        `Tahap 2 menunggu ${neededBits} bit keystream dari Tahap 1 sebelum XOR`,
+        `Setiap 8 bit dari Tahap 1 dirakit menjadi 1 byte keystream`
+      );
+      const ksHexProgress = Array.from({ length: count }, (_, i) =>
+        trivEncStage.ksRevealed[i] ? trivEncStage.ksBytes[i].toString(16).padStart(2, '0') : '..'
+      ).join('');
+      document.getElementById('triv-enc-out').textContent =
+        `Plaintext  : "${pt}" (hex: ${toHex(ptBytes)})\n` +
+        `Keystream  : ${ksHexProgress} (${readyBits}/${neededBits} bit)\n` +
+        `Ciphertext : ${'..'.repeat(count)}`;
+      syncTrivDecWaiting();
+    }
+
+    let trivLastEnc = null;
+
+    async function computeTriviumHMAC(keyBytes, ksBytes, ivBytes, ctBytes) {
+      if (!window.crypto?.subtle) return '0'.repeat(32);
+      const keyMat = new Uint8Array([...keyBytes, ...ksBytes]);
+      const msg = new Uint8Array([...ivBytes, ...ctBytes]);
+      const cryptoKey = await crypto.subtle.importKey(
+        'raw',
+        keyMat,
+        { name: 'HMAC', hash: 'SHA-256' },
+        false,
+        ['sign']
+      );
+      const sig = await crypto.subtle.sign('HMAC', cryptoKey, msg);
+      return Array.from(new Uint8Array(sig).slice(0, 16))
+        .map(b => b.toString(16).padStart(2, '0'))
+        .join('');
+    }
+
+    function parseHexKeystream(str, byteLen) {
+      const clean = (str || '').replace(/\s+/g, '').toLowerCase();
+      if (clean.length !== byteLen * 2 || !/^[0-9a-f]+$/.test(clean)) return null;
+      const out = [];
+      for (let i = 0; i < byteLen; i++) {
+        out.push(parseInt(clean.slice(i * 2, i * 2 + 2), 16));
+      }
+      return out;
+    }
+
+    function resetTrivKsInputs() {
+      runTriviumEncAnim(true, false);
+    }
+
+    function corruptTrivDecKs() {
+      if (!trivLastEnc) return;
+      const decEl = document.getElementById('triv-ks-dec');
+      if (!decEl) return;
+      const len = trivLastEnc.ptBytesLen;
+      let bytes = parseHexKeystream(decEl.value, len);
+      if (!bytes) bytes = [...trivLastEnc.ksMsg];
+      if (bytes.length > 0) {
+        const targetIdx = Math.min(1, bytes.length - 1);
+        bytes[targetIdx] ^= 0xff;
+      }
+      decEl.value = bytes.map(b => b.toString(16).padStart(2, '0')).join('');
+      runTriviumDecFromInput(true);
+    }
+
+    function corruptTrivDecCt() {
+      if (!trivLastEnc) return;
+      const ctEl = document.getElementById('triv-ct-dec');
+      if (!ctEl) return;
+      const len = trivLastEnc.ptBytesLen;
+      let bytes = parseHexKeystream(ctEl.value, len);
+      if (!bytes) bytes = [...trivLastEnc.ctBytes];
+      if (bytes.length > 0) {
+        const targetIdx = Math.min(1, bytes.length - 1);
+        bytes[targetIdx] ^= 0xff;
+      }
+      ctEl.value = bytes.map(b => b.toString(16).padStart(2, '0')).join('');
+      runTriviumDecFromInput(true);
+    }
+
+    function runTriviumDecFromInput(animate = true) {
+      if (!trivLastEnc) return;
+      const { ptBytesLen, key, iv } = trivLastEnc;
+      const ksDec = parseHexKeystream(document.getElementById('triv-ks-dec')?.value || '', ptBytesLen);
+      if (!ksDec) {
+        document.getElementById('triv-dec-hud').textContent =
+          `Keystream harus ${ptBytesLen * 2} karakter hex!`;
+        return;
+      }
+      const ctDec = parseHexKeystream(document.getElementById('triv-ct-dec')?.value || '', ptBytesLen);
+      if (!ctDec) {
+        document.getElementById('triv-dec-hud').textContent =
+          `Ciphertext harus ${ptBytesLen * 2} karakter hex!`;
+        return;
+      }
+      const expectedTag = (document.getElementById('triv-hmac-tag')?.value || '').replace(/\s+/g, '').toLowerCase();
+      const decBytes = ctDec.map((c, i) => c ^ ksDec[i]);
+      runTriviumDecAnim(animate, ksDec, ctDec, decBytes, key, iv, expectedTag);
+    }
+
+    function runTriviumEncAnim(animate = true, useCustomKs = false) {
+      if (animate) sfx.unlock();
+      const key = hexToBytes(document.getElementById('triv-key').value);
+      const iv = hexToBytes(document.getElementById('triv-iv').value);
+      if (!key || !iv) return;
+
+      const pt = document.getElementById('triv-pt').value || 'TRPL';
+      const ptBytes = Array.from(new TextEncoder().encode(pt));
+      const tEnc = new TriviumJS(key, iv);
+      let ksMsg = tEnc.generateBytes(ptBytes.length);
+      const toHex = arr => arr.map(b => b.toString(16).padStart(2, '0')).join('');
+
+      if (useCustomKs) {
+        const custom = parseHexKeystream(document.getElementById('triv-ks-enc')?.value || '', ptBytes.length);
+        if (!custom) {
+          document.getElementById('triv-enc-hud').textContent =
+            `Keystream harus ${ptBytes.length * 2} karakter hex!`;
+          return;
+        }
+        ksMsg = custom;
+      } else {
+        const encEl = document.getElementById('triv-ks-enc');
+        const decEl = document.getElementById('triv-ks-dec');
+        const hexStr = toHex(ksMsg);
+        if (encEl) encEl.value = hexStr;
+        if (decEl) decEl.value = hexStr;
+      }
+
+      const ctBytes = ptBytes.map((p, i) => p ^ ksMsg[i]);
+      const decBytes = ctBytes.map((c, i) => c ^ ksMsg[i]);
+      const ctHexEl = document.getElementById('triv-ct-dec');
+      if (ctHexEl) ctHexEl.value = toHex(ctBytes);
+
+      trivLastEnc = { ptBytesLen: ptBytes.length, key, iv, ksMsg, ctBytes, hmacTag: '(menghitung...)' };
+      const hmacPromise = computeTriviumHMAC(key, ksMsg, iv, ctBytes).then(tag => {
+        if (trivLastEnc && trivLastEnc.ctBytes === ctBytes) {
+          trivLastEnc.hmacTag = tag;
+          const tagEl = document.getElementById('triv-hmac-tag');
+          if (tagEl) tagEl.value = tag;
+          updateTrivEncText();
+        }
+        return tag;
+      });
+      const count = Math.min(12, ptBytes.length);
+      trivEncStage.ptBytes = ptBytes.slice(0, count);
+      trivEncStage.ksBytes = ksMsg.slice(0, count);
+      trivEncStage.ksRevealed = Array(count).fill(true);
+      trivEncStage.ctBytes = ctBytes.slice(0, count);
+      trivEncStage.xorSprings = Array.from({ length: count }, () => new Spring1D(1, 340, 20));
+      trivEncStage.ctSprings = Array.from({ length: count }, () => new Spring1D(1, 320, 18));
+      trivEncStage.packets = [];
+
+      const updateTrivEncText = () => {
+        const ctShownHex = ctBytes.slice(0, count).map((b, idx) =>
+          trivEncStage.ctRevealed[idx] ? b.toString(16).padStart(2, '0') : '..'
+        ).join('') + (ptBytes.length > count ? toHex(ctBytes.slice(count)) : '');
+        const tagStr = trivLastEnc?.hmacTag || '(menghitung...)';
+        document.getElementById('triv-enc-out').textContent =
+          `Plaintext   : "${pt}" (hex: ${toHex(ptBytes)})\n` +
+          `Keystream   : ${toHex(ksMsg)}\n` +
+          `Ciphertext  : ${ctShownHex}\n` +
+          `HMAC-SHA256 : ${tagStr}`;
+      };
+
+      if (!animate || REDUCED_MOTION) {
+        trivEncStage.ctRevealed = Array(count).fill(true);
+        updateTrivEncText();
+        document.getElementById('triv-enc-hud').textContent = 'Enkripsi Selesai';
+        setCausalBar(
+          'triv-enc-causal',
+          `"${pt}" (${toHex(ptBytes)}) → CT(${toHex(ctBytes)})`,
+          `Setiap byte: PT ⊕ Keystream = CT`,
+          `Ciphertext + Tag HMAC diteruskan ke Tahap 3`
+        );
+        hmacPromise.then(tag => {
+          runTriviumDecAnim(false, ksMsg, ctBytes, decBytes, key, iv, tag);
+        });
+        return;
+      }
+
+      trivEncStage.runId++;
+      const myRunId = trivEncStage.runId;
+      trivEncStage.ctRevealed = Array(count).fill(false);
+      trivEncStage.tags = [];
+      trivEncStage.inspectByte = null;
+      updateTrivEncText();
+      syncTrivDecWaiting();
+
+      document.getElementById('triv-enc-hud').textContent = `Mengenkripsi ${ptBytes.length} byte`;
+
+      const w = trivEncStage.canvas.width || 800;
+      const stepX = Math.min(72, (w - 140) / Math.max(1, count));
+      const startX = 130;
+
+      const runByte = (i) => {
+        if (myRunId !== trivEncStage.runId || i >= count) {
+          if (myRunId === trivEncStage.runId) {
+            trivEncStage.activeCol = -1;
+            document.getElementById('triv-enc-hud').textContent = 'Enkripsi Selesai';
+            hmacPromise.then(tag => {
+              runTriviumDecAnim(true, ksMsg, ctBytes, decBytes, key, iv, tag);
+            });
+          }
+          return;
+        }
+        const speed = getSimSpeed();
+        const dur1 = 0.24 / speed;
+        const dur2 = 0.22 / speed;
+        const x = startX + i * stepX + stepX / 2;
+        const pHex = ptBytes[i].toString(16).padStart(2, '0');
+        const kHex = ksMsg[i].toString(16).padStart(2, '0');
+        const cHex = ctBytes[i].toString(16).padStart(2, '0');
+        const ch = String.fromCharCode(ptBytes[i]);
+
+        trivEncStage.activeCol = i;
+        setCausalBar(
+          'triv-enc-causal',
+          `Byte #${i}: '${ch}' (0x${pHex}) ⊕ KS(0x${kHex}) → 0x${cHex}`,
+          `0x${pHex} ⊕ KS(0x${kHex}) = 0x${cHex}`,
+          `Byte Plaintext & Keystream bertumbukan di ruang XOR Enkripsi`
+        );
+        trivEncStage.packets.push(new PhysicsPacket({
+          p0: { x, y: 88 },
+          cp: { x: x + 12, y: 116 },
+          p1: { x, y: 144 },
+          label: kHex,
+          color: '#a855f7',
+          duration: dur1
+        }));
+        trivEncStage.packets.push(new PhysicsPacket({
+          p0: { x, y: 36 },
+          cp: { x: x - 12, y: 90 },
+          p1: { x, y: 144 },
+          label: pHex,
+          color: '#38bdf8',
+          duration: dur1,
+          onArrive: () => {
+            if (myRunId !== trivEncStage.runId) return;
+            let flips = 0;
+            const bitSprings = Array.from({ length: 8 }, (_, b) => {
+              const sp = new Spring1D(1, 340, 18);
+              if ((ksMsg[i] >> (7 - b)) & 1) {
+                flips++;
+                sp.impulse(5.5);
+              }
+              return sp;
+            });
+            trivEncStage.inspectByte = {
+              idx: i,
+              labelA: 'PT',
+              labelOut: 'CT',
+              aColor: '#38bdf8',
+              outColor: '#fb7185',
+              aVal: ptBytes[i],
+              kVal: ksMsg[i],
+              outVal: ctBytes[i],
+              flips,
+              springs: bitSprings
+            };
+            sfx.playByteChamber(ctBytes[i], i);
+            trivEncStage.xorSprings[i].impulse(flips > 0 ? 6.2 : 3.6);
+            trivEncStage.shockwaves.push(new Shockwave(x, 144, '#f59e0b', 24));
+            trivEncStage.tags.push(new FloatingLogicTag({
+              x, y: 122,
+              title: `${pHex}⊕${kHex}=${cHex}`,
+              sub: `${flips} bit FLIP`,
+              color: flips > 0 ? '#f59e0b' : '#38bdf8',
+              life: 1.25 / speed
+            }));
+            // XOR Enkripsi -> Ciphertext socket (y=200)
+            trivEncStage.packets.push(new PhysicsPacket({
+              p0: { x, y: 144 },
+              cp: { x: x - 10, y: 172 },
+              p1: { x, y: 200 },
+              label: cHex,
+              color: '#fb7185',
+              duration: dur2,
+              hold: 0.16 / speed,
+              onArrive: () => {
+                if (myRunId !== trivEncStage.runId) return;
+                trivEncStage.ctRevealed[i] = true;
+                trivEncStage.ctSprings[i].impulse(4.5);
+                trivEncStage.shockwaves.push(new Shockwave(x, 200, '#fb7185', 20));
+                updateTrivEncText();
+                runByte(i + 1);
+              }
+            }));
+          }
+        }));
+      };
+      runByte(0);
+    }
+
+    function runTriviumDecAnim(animate, ksMsg, ctBytes, decBytes, key, iv, expectedTag) {
+      const toHex = arr => arr.map(b => b.toString(16).padStart(2, '0')).join('');
+      const count = Math.min(12, ctBytes.length);
+      const printableChar = b => (b >= 32 && b <= 126 ? String.fromCharCode(b) : '·');
+
+      let actualTag = '(menghitung...)';
+      let hmacChecked = false;
+      let hmacValid = false;
+
+      trivDecStage.ctBytes = ctBytes.slice(0, count);
+      trivDecStage.ksBytes = ksMsg.slice(0, count);
+      trivDecStage.decBytes = decBytes.slice(0, count);
+      trivDecStage.ctRevealed = Array(count).fill(true);
+      trivDecStage.ksRevealed = Array(count).fill(true);
+      trivDecStage.xorSprings = Array.from({ length: count }, () => new Spring1D(1, 340, 20));
+      trivDecStage.decSprings = Array.from({ length: count }, () => new Spring1D(1, 320, 18));
+      trivDecStage.packets = [];
+
+      const updateTrivDecText = () => {
+        const decShownStr = decBytes.slice(0, count).map((b, idx) =>
+          trivDecStage.decRevealed[idx] ? printableChar(b) : '_'
+        ).join('') + (ctBytes.length > count ? decBytes.slice(count).map(printableChar).join('') : '');
+        const hmacStatus = !hmacChecked
+          ? 'Memverifikasi HMAC-SHA256...'
+          : (hmacValid
+              ? '✓ HMAC VALID (Kunci & integritas ciphertext terverifikasi tanpa melihat plaintext)'
+              : '⚠️ HMAC INVALID! Kunci/Keystream salah atau Ciphertext dimodifikasi!');
+        document.getElementById('triv-dec-out').textContent =
+          `Ciphertext         : ${toHex(ctBytes)}\n` +
+          `Keystream Dekripsi : ${toHex(ksMsg)}\n` +
+          `Hasil Dekripsi     : "${decShownStr}"\n` +
+          `Tag Kiriman        : ${expectedTag || '-'}\n` +
+          `Tag Hitung Ulang   : ${actualTag}\n` +
+          `Status Autentikasi : ${hmacStatus}`;
+      };
+
+      const applyHmacResult = () => {
+        if (myRunId !== trivDecStage.runId) return;
+        updateTrivDecText();
+        document.getElementById('triv-dec-hud').textContent = hmacValid
+          ? '✓ HMAC-SHA256 VALID'
+          : '⚠️ HMAC-SHA256 INVALID!';
+        setCausalBar(
+          'triv-dec-causal',
+          hmacValid
+            ? `✓ HMAC-SHA256 VALID — Kunci & Ciphertext cocok`
+            : `⚠️ HMAC-SHA256 INVALID — Kunci/Keystream salah atau Ciphertext diubah!`,
+          hmacValid
+            ? `Tag hitung ulang (${actualTag.slice(0, 12)}…) == Tag kiriman`
+            : `Tag hitung ulang (${actualTag.slice(0, 12)}…) ≠ Tag kiriman (${(expectedTag || '').slice(0, 12)}…)`,
+          hmacValid
+            ? `Dekripsi diverifikasi murni lewat HMAC tanpa mengetahui plaintext asli`
+            : `Mesin menolak pesan karena integritas/kunci tidak terverifikasi`
+        );
+      };
+
+      trivDecStage.runId++;
+      const myRunId = trivDecStage.runId;
+
+      computeTriviumHMAC(key, ksMsg, iv, ctBytes).then(tag => {
+        actualTag = tag;
+        hmacChecked = true;
+        hmacValid = Boolean(expectedTag) && (tag === expectedTag);
+        if (trivDecStage.decRevealed.every(Boolean)) {
+          applyHmacResult();
+        } else if (myRunId === trivDecStage.runId) {
+          updateTrivDecText();
+        }
+      });
+
+      if (!animate || REDUCED_MOTION) {
+        trivDecStage.decRevealed = Array(count).fill(true);
+        updateTrivDecText();
+        if (hmacChecked) applyHmacResult();
+        return;
+      }
+
+      trivDecStage.decRevealed = Array(count).fill(false);
+      trivDecStage.tags = [];
+      trivDecStage.inspectByte = null;
+      updateTrivDecText();
+
+      document.getElementById('triv-dec-hud').textContent = `Mendekripsi ${ctBytes.length} byte`;
+
+      const w = trivDecStage.canvas.width || 800;
+      const stepX = Math.min(72, (w - 140) / Math.max(1, count));
+      const startX = 130;
+
+      const runByte = (i) => {
+        if (myRunId !== trivDecStage.runId || i >= count) {
+          if (myRunId === trivDecStage.runId) {
+            trivDecStage.activeCol = -1;
+            if (hmacChecked) {
+              applyHmacResult();
+            } else {
+              document.getElementById('triv-dec-hud').textContent = 'Memverifikasi HMAC-SHA256...';
+            }
+          }
+          return;
+        }
+        const speed = getSimSpeed();
+        const dur1 = 0.24 / speed;
+        const dur2 = 0.22 / speed;
+        const x = startX + i * stepX + stepX / 2;
+        const pHex = decBytes[i].toString(16).padStart(2, '0');
+        const kHex = ksMsg[i].toString(16).padStart(2, '0');
+        const cHex = ctBytes[i].toString(16).padStart(2, '0');
+        const ch = printableChar(decBytes[i]);
+
+        trivDecStage.activeCol = i;
+        setCausalBar(
+          'triv-dec-causal',
+          `Dekripsi Byte #${i}: 0x${cHex} ⊕ KS(0x${kHex}) → '${ch}'`,
+          `0x${cHex} ⊕ 0x${kHex} = 0x${pHex} ('${ch}')`,
+          `Ciphertext & Keystream bertumbukan di ruang XOR Dekripsi`
+        );
+        trivDecStage.packets.push(new PhysicsPacket({
+          p0: { x, y: 88 },
+          cp: { x: x + 12, y: 116 },
+          p1: { x, y: 144 },
+          label: kHex,
+          color: '#a855f7',
+          duration: dur1
+        }));
+        trivDecStage.packets.push(new PhysicsPacket({
+          p0: { x, y: 36 },
+          cp: { x: x - 12, y: 90 },
+          p1: { x, y: 144 },
+          label: cHex,
+          color: '#fb7185',
+          duration: dur1,
+          onArrive: () => {
+            if (myRunId !== trivDecStage.runId) return;
+            let flips = 0;
+            const bitSprings = Array.from({ length: 8 }, (_, b) => {
+              const sp = new Spring1D(1, 340, 18);
+              if ((ksMsg[i] >> (7 - b)) & 1) {
+                flips++;
+                sp.impulse(5.5);
+              }
+              return sp;
+            });
+            trivDecStage.inspectByte = {
+              idx: i,
+              labelA: 'CT',
+              labelOut: 'PT',
+              aColor: '#fb7185',
+              outColor: '#22c55e',
+              aVal: ctBytes[i],
+              kVal: ksMsg[i],
+              outVal: decBytes[i],
+              flips,
+              springs: bitSprings
+            };
+            sfx.playByteChamber(decBytes[i], i + 2);
+            trivDecStage.xorSprings[i].impulse(flips > 0 ? 6.2 : 3.6);
+            trivDecStage.shockwaves.push(new Shockwave(x, 144, '#f59e0b', 24));
+            trivDecStage.tags.push(new FloatingLogicTag({
+              x, y: 122,
+              title: `${cHex}⊕${kHex}=${pHex}`,
+              sub: `${flips} bit FLIP`,
+              color: flips > 0 ? '#f59e0b' : '#38bdf8',
+              life: 1.25 / speed
+            }));
+            // XOR Dekripsi -> Plaintext Pulih socket (y=200)
+            trivDecStage.packets.push(new PhysicsPacket({
+              p0: { x, y: 144 },
+              cp: { x: x + 10, y: 172 },
+              p1: { x, y: 200 },
+              label: ch,
+              color: '#22c55e',
+              duration: dur2,
+              hold: 0.16 / speed,
+              onArrive: () => {
+                if (myRunId !== trivDecStage.runId) return;
+                trivDecStage.decRevealed[i] = true;
+                trivDecStage.decSprings[i].impulse(4.5);
+                trivDecStage.shockwaves.push(new Shockwave(x, 200, '#22c55e', 20));
+                updateTrivDecText();
+                runByte(i + 1);
+              }
+            }));
+          }
+        }));
+      };
+      runByte(0);
+    }
+
+    function drawByteBitwiseInspector(ctx, w, insp, dt) {
+      if (!insp) return;
+      insp.springs.forEach(s => s.step(dt));
+      const boxX = 14;
+      const boxY = 232;
+      const boxW = w - 28;
+      const boxH = 74;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(boxX, boxY, boxW, boxH, 8);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+      ctx.fill();
+      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = '#334155';
+      ctx.stroke();
+
+      ctx.font = 'bold 10px ui-monospace, monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillText(`Bedah 8-Bit Byte #${insp.idx}`, boxX + 10, boxY + 18);
+      ctx.font = '10px ui-monospace, monospace';
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillText(`${insp.flips} bit dibalik (K=1)`, boxX + 10, boxY + 38);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillText(`${insp.labelA} ⊕ KS = ${insp.labelOut}`, boxX + 10, boxY + 58);
+
+      const startX = Math.max(175, w - 8 * 44 - 16);
+      for (let b = 0; b < 8; b++) {
+        const bitIdx = 7 - b;
+        const aBit = (insp.aVal >> bitIdx) & 1;
+        const kBit = (insp.kVal >> bitIdx) & 1;
+        const oBit = (insp.outVal >> bitIdx) & 1;
+        const cx = startX + b * 44 + 22;
+
+        if (kBit === 1) {
+          ctx.fillStyle = 'rgba(245, 158, 11, 0.14)';
+          ctx.strokeStyle = 'rgba(245, 158, 11, 0.55)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.roundRect(cx - 14, boxY + 6, 28, boxH - 12, 5);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        ctx.textAlign = 'center';
+        ctx.font = 'bold 10px ui-monospace, monospace';
+        ctx.fillStyle = insp.aColor;
+        ctx.fillText(String(aBit), cx, boxY + 18);
+
+        ctx.fillStyle = kBit ? '#f59e0b' : '#a855f7';
+        ctx.fillText(String(kBit), cx, boxY + 38);
+
+        ctx.save();
+        ctx.translate(cx, boxY + 58);
+        const sc = insp.springs[b]?.x || 1;
+        ctx.scale(sc, sc);
+        ctx.fillStyle = insp.outColor;
+        ctx.fillText(String(oBit), 0, 0);
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    function drawTrivEncStage(dt) {
+      const ctx = trivEncStage.canvas.ctx;
+      const w = trivEncStage.canvas.width || 800;
+      const h = trivEncStage.canvas.height || 320;
+      if (w === 0) return;
+
+      trivEncStage.xorSprings.forEach(s => s.step(dt));
+      trivEncStage.ctSprings.forEach(s => s.step(dt));
+      trivEncStage.packets.forEach(p => p.update(dt));
+      trivEncStage.packets = trivEncStage.packets.filter(p => !p.done);
+      trivEncStage.shockwaves.forEach(sw => sw.step(dt));
+      trivEncStage.shockwaves = trivEncStage.shockwaves.filter(sw => !sw.done);
+      trivEncStage.tags.forEach(t => t.step(dt));
+      trivEncStage.tags = trivEncStage.tags.filter(t => !t.done);
+
+      ctx.clearRect(0, 0, w, h);
+      const count = trivEncStage.ptBytes.length;
+      if (count === 0) return;
+
+      const stepX = Math.min(72, (w - 140) / count);
+      const startX = 130;
+
+      const labels = [
+        { text: 'Plaintext', y: 36 },
+        { text: 'Keystream', y: 88 },
+        { text: 'XOR Enkripsi', y: 144 },
+        { text: 'Ciphertext', y: 200 }
+      ];
+      ctx.font = '11px ui-monospace, monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      labels.forEach(l => {
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillText(l.text, 14, l.y);
+      });
+
+      for (let i = 0; i < count; i++) {
+        const x = startX + i * stepX + stepX / 2;
+        if (trivEncStage.activeCol === i) {
+          ctx.fillStyle = 'rgba(245, 158, 11, 0.1)';
+          ctx.fillRect(x - 24, 16, 48, 206);
+        }
+        const pHex = trivEncStage.ptBytes[i].toString(16).padStart(2, '0');
+        const kHex = trivEncStage.ksBytes[i].toString(16).padStart(2, '0');
+        const cHex = trivEncStage.ctBytes[i].toString(16).padStart(2, '0');
+
+        const ksShown = trivEncStage.ksRevealed[i];
+        const ctShown = trivEncStage.ctRevealed[i];
+        drawBitPill(ctx, x, 36, pHex, '#38bdf8', 1);
+        drawBitPill(ctx, x, 88, ksShown ? kHex : '--', ksShown ? '#a855f7' : '#334155', 1);
+        drawBitPill(ctx, x, 144, '⊕', '#f59e0b', trivEncStage.xorSprings[i]?.x || 1);
+        drawBitPill(ctx, x, 200, ctShown ? cHex : '--', ctShown ? '#fb7185' : '#334155', trivEncStage.ctSprings[i]?.x || 1);
+      }
+
+      trivEncStage.shockwaves.forEach(sw => sw.draw(ctx));
+      trivEncStage.packets.forEach(p => p.draw(ctx));
+      trivEncStage.tags.forEach(t => t.draw(ctx));
+      drawByteBitwiseInspector(ctx, w, trivEncStage.inspectByte, dt);
+    }
+
+    function drawTrivDecStage(dt) {
+      const ctx = trivDecStage.canvas.ctx;
+      const w = trivDecStage.canvas.width || 800;
+      const h = trivDecStage.canvas.height || 320;
+      if (w === 0) return;
+
+      trivDecStage.xorSprings.forEach(s => s.step(dt));
+      trivDecStage.decSprings.forEach(s => s.step(dt));
+      trivDecStage.packets.forEach(p => p.update(dt));
+      trivDecStage.packets = trivDecStage.packets.filter(p => !p.done);
+      trivDecStage.shockwaves.forEach(sw => sw.step(dt));
+      trivDecStage.shockwaves = trivDecStage.shockwaves.filter(sw => !sw.done);
+      trivDecStage.tags.forEach(t => t.step(dt));
+      trivDecStage.tags = trivDecStage.tags.filter(t => !t.done);
+
+      ctx.clearRect(0, 0, w, h);
+      const count = trivDecStage.ctBytes.length;
+      if (count === 0) return;
+
+      const stepX = Math.min(72, (w - 140) / count);
+      const startX = 130;
+
+      const labels = [
+        { text: 'Ciphertext', y: 36 },
+        { text: 'Keystream', y: 88 },
+        { text: 'XOR Dekripsi', y: 144 },
+        { text: 'Plaintext Pulih', y: 200 }
+      ];
+      ctx.font = '11px ui-monospace, monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      labels.forEach(l => {
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillText(l.text, 14, l.y);
+      });
+
+      for (let i = 0; i < count; i++) {
+        const x = startX + i * stepX + stepX / 2;
+        if (trivDecStage.activeCol === i) {
+          ctx.fillStyle = 'rgba(34, 197, 94, 0.1)';
+          ctx.fillRect(x - 24, 16, 48, 206);
+        }
+        const cHex = trivDecStage.ctBytes[i].toString(16).padStart(2, '0');
+        const kHex = trivDecStage.ksBytes[i].toString(16).padStart(2, '0');
+        const dCh = String.fromCharCode(trivDecStage.decBytes[i]);
+
+        const ctShown = trivDecStage.ctRevealed[i];
+        const ksShown = trivDecStage.ksRevealed[i];
+        const decShown = trivDecStage.decRevealed[i];
+        drawBitPill(ctx, x, 36, ctShown ? cHex : '--', ctShown ? '#fb7185' : '#334155', 1);
+        drawBitPill(ctx, x, 88, ksShown ? kHex : '--', ksShown ? '#a855f7' : '#334155', 1);
+        drawBitPill(ctx, x, 144, '⊕', '#f59e0b', trivDecStage.xorSprings[i]?.x || 1);
+        drawBitPill(ctx, x, 200, decShown ? dCh : '?', decShown ? '#22c55e' : '#334155', trivDecStage.decSprings[i]?.x || 1);
+      }
+
+      trivDecStage.shockwaves.forEach(sw => sw.draw(ctx));
+      trivDecStage.packets.forEach(p => p.draw(ctx));
+      trivDecStage.tags.forEach(t => t.draw(ctx));
+      drawByteBitwiseInspector(ctx, w, trivDecStage.inspectByte, dt);
+    }
+
+    // =========================================================================
+    // 6. UNIFIED REQUESTANIMATIONFRAME PHYSICS LOOP
+    // =========================================================================
+    let lastTime = performance.now();
+    let accumulator = 0;
+
+    function physicsLoop(now) {
+      const frameDt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      accumulator += frameDt;
+
+      // Auto-play LFSR 15 steps
+      if (activeTab === 'lfsr' && lfsrPlaying && !lfsrAnimatingStep) {
+        if (lfsrHistory.length < 15) {
+          lfsrPlayTimer += frameDt;
+          const speed = getLfsrT1Speed();
+          if (lfsrPlayTimer >= 0.42 / speed) {
+            lfsrPlayTimer = 0;
+            lfsrStepAnimated();
+          }
+        } else {
+          lfsrPlaying = false;
+          document.getElementById('lfsr-play-btn').textContent = 'Play Alur Lengkap';
+        }
+      }
+
+      while (accumulator >= FIXED_DT) {
+        if (activeTab === 'lfsr') {
+          drawLFSRStage(FIXED_DT);
+          drawLFSRXorStage(FIXED_DT);
+          drawLFSRDecStage(FIXED_DT);
+        } else {
+          drawTriviumStage(FIXED_DT);
+          drawTrivEncStage(FIXED_DT);
+          drawTrivDecStage(FIXED_DT);
+        }
+        accumulator -= FIXED_DT;
+      }
+
+      requestAnimationFrame(physicsLoop);
+    }
+
+    // Inisialisasi awal saat halaman dibuka
+    document.getElementById('lfsr-char').addEventListener('input', () => {
+      if (!document.getElementById('lfsr-char').value) return;
+      if (lfsrKeystream.length < 8) syncLFSRXorWaiting();
+      else lfsrEncryptChar(true);
+    });
+    document.getElementById('triv-pass').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        deriveTriviumKeyFromPass();
+      }
+    });
+    document.getElementById('triv-pt').addEventListener('change', () => {
+      const pt = document.getElementById('triv-pt').value || 'TRPL';
+      const neededBits = Math.min(12, new TextEncoder().encode(pt).length) * 8;
+      if (trivStage.phase === 'init' || trivStage.allStreamBits.length < neededBits) {
+        syncTrivEncProgress();
+      } else {
+        runTriviumEncAnim(true);
+      }
+    });
+    syncLFSRXorWaiting();
+    document.getElementById('triv-out').textContent = 'Belum dijalankan — isi Plaintext & Key/IV lalu klik "Jalankan Simulasi & Enkripsi".';
+    resetTrivEncWaiting();
+    requestAnimationFrame(physicsLoop);
+  </script>
+</body>
+</html>

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Evaluating AGENTS.md — Interactive Presentation Viewer</title>
+  <meta name="description" content="Dynamic client-side presentation viewer for Evaluating AGENTS.md: Are Repository-Level Context Files Helpful for Coding Agents? Includes slides, figures, and toggleable speaker notes.">
+
+  <!-- Open Graph -->
+  <meta property="og:title" content="Evaluating AGENTS.md — Interactive Presentation Viewer">
+  <meta property="og:description" content="Explore the ETH Zurich & LogicStar.ai study on repository-level context files for coding agents, rendered dynamically in the browser.">
+  <meta property="og:type" content="article">
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Evaluating AGENTS.md — Interactive Presentation Viewer">
+  <meta name="twitter:description" content="Explore the ETH Zurich & LogicStar.ai study on repository-level context files for coding agents.">
+
+  <!-- Structured Data -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "DigitalDocument",
+    "name": "Evaluating AGENTS.md: Are Repository-Level Context Files Helpful for Coding Agents?",
+    "description": "Interactive web presentation viewer for Evaluating AGENTS.md (arXiv:2602.11988v3).",
+    "inLanguage": "en",
+    "encodingFormat": "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+  }
+  </script>
+
+  <link rel="stylesheet" href="./css/style.css">
+  <script src="./js/script.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="header-title-group">
+        <h1>Evaluating AGENTS.md</h1>
+        <p class="header-subtitle">Are Repository-Level Context Files Helpful for Coding Agents?</p>
+      </div>
+      <nav class="toolbar" aria-label="Presentation controls">
+        <button type="button" id="toggle-all-notes" class="btn btn-secondary" aria-pressed="false">
+          Show All Notes
+        </button>
+        <button type="button" id="print-btn" class="btn btn-secondary">
+          Print / Save PDF
+        </button>
+        <div class="file-picker-wrap">
+          <input type="file" id="pptx-input" accept=".pptx" class="sr-only">
+          <label for="pptx-input" class="btn btn-primary">
+            Load .pptx
+          </label>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <div class="container">
+    <div id="status-banner" class="status-banner" role="status" aria-live="polite">
+      Loading <code>evaluating-agents-md.pptx</code>&hellip;
+    </div>
+  </div>
+
+  <main id="slides-container" class="container slides-container" aria-label="Presentation slides"></main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>
+        Client-side PPTX viewer &middot; Study by Gloaguen et al. (2026), ETH Zurich &amp; LogicStar.ai
+        (<code>arXiv:2602.11988v3</code>).
+      </p>
+    </div>
+  </footer>
+</body>
+</html>
