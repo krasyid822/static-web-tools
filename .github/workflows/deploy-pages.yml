@@ -103,6 +103,14 @@ jobs:
               "_site/tugas-kuliah/kedai-kopi-nusantara-prototype/"
           fi
 
+          # Include markdown report files needed by proyek-laporan-kriptografi-showcase
+          if [ -d "tugas-kuliah/proyek-laporan-kriptografi-showcase/laporan" ]; then
+            mkdir -p "_site/tugas-kuliah/proyek-laporan-kriptografi-showcase/laporan"
+            rsync -av \
+              "tugas-kuliah/proyek-laporan-kriptografi-showcase/laporan/" \
+              "_site/tugas-kuliah/proyek-laporan-kriptografi-showcase/laporan/"
+          fi
+
           echo "=== Files staged for GitHub Pages ==="
           find _site -type f | sort
 
