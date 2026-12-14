@@ -91,6 +91,7 @@ jobs:
                 --exclude='.idea/' \
                 --exclude='LICENSE*' \
                 --exclude='kedai-kopi-nusantara-prototype/' \
+                --exclude='proyek-jurnal-loa/' \
                 "$dir_name/" "_site/$dir_name/"
             fi
           done
@@ -109,6 +110,12 @@ jobs:
             rsync -av \
               "tugas-kuliah/proyek-laporan-kriptografi-showcase/laporan/" \
               "_site/tugas-kuliah/proyek-laporan-kriptografi-showcase/laporan/"
+          fi
+
+          # Deploy only index.html for proyek-jurnal-loa
+          if [ -f "tugas-kuliah/proyek-jurnal-loa/index.html" ]; then
+            mkdir -p "_site/tugas-kuliah/proyek-jurnal-loa"
+            cp "tugas-kuliah/proyek-jurnal-loa/index.html" "_site/tugas-kuliah/proyek-jurnal-loa/"
           fi
 
           echo "=== Files staged for GitHub Pages ==="

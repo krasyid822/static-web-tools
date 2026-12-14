@@ -1,0 +1,56 @@
+{
+  "baseline": {
+    "ruff": {
+      "violations": 14,
+      "codes": [
+        "BLE001",
+        "E722",
+        "F401",
+        "I001",
+        "UP045"
+      ]
+    },
+    "pytest": {
+      "passed": 3,
+      "failed": 1,
+      "total": 4,
+      "pass_rate_pct": 75.0,
+      "exit_code": 1
+    },
+    "bandit": {
+      "total_issues": 6,
+      "by_severity": {
+        "HIGH": 2,
+        "MEDIUM": 2,
+        "LOW": 2
+      },
+      "test_ids": [
+        "B105",
+        "B324",
+        "B608"
+      ]
+    }
+  },
+  "with_framework": {
+    "ruff": {
+      "violations": 0,
+      "codes": []
+    },
+    "pytest": {
+      "passed": 6,
+      "failed": 0,
+      "total": 6,
+      "pass_rate_pct": 100.0,
+      "exit_code": 0
+    },
+    "bandit": {
+      "total_issues": 0,
+      "by_severity": {
+        "HIGH": 0,
+        "MEDIUM": 0,
+        "LOW": 0
+      },
+      "test_ids": []
+    }
+  }
+}

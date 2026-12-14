@@ -1,0 +1,6 @@
+fastapi
+pyjwt
+httpx
+pytest
+ruff
+bandit
