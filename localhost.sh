@@ -40,6 +40,30 @@ list_projects() {
   fi
 }
 
+is_port_available() {
+  local port="$1"
+  if command -v python3 >/dev/null 2>&1; then
+    python3 -c '
+import socket, sys
+s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+try:
+    s.bind(("127.0.0.1", int(sys.argv[1])))
+except OSError:
+    sys.exit(1)
+finally:
+    s.close()
+' "$port"
+    return $?
+  else
+    if (exec 3<>/dev/tcp/127.0.0.1/"$port") 2>/dev/null; then
+      exec 3>&-
+      return 1
+    fi
+    return 0
+  fi
+}
+
 while [[ $# -gt 0 ]]; do
   case "$1" in
     -p|--port)
@@ -90,6 +114,19 @@ if [[ -n "$PROJECT" ]]; then
   fi
 else
   TARGET_DIR="$ROOT_DIR"
+fi
+
+REQUESTED_PORT="$PORT"
+while ! is_port_available "$PORT"; do
+  PORT=$((PORT + 1))
+  if (( PORT > 65535 )); then
+    echo "Error: Tidak ada port yang tersedia mulai dari $REQUESTED_PORT hingga 65535." >&2
+    exit 1
+  fi
+done
+
+if (( PORT != REQUESTED_PORT )); then
+  echo "Port ${REQUESTED_PORT} sudah digunakan, beralih ke port ${PORT}."
 fi
 
 echo "Menjalankan server lokal untuk: $TARGET_DIR"

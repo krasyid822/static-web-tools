@@ -1,0 +1,1673 @@
+<!DOCTYPE html>
+<html lang="id">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="description" content="Aplikasi pembuat kode QR dengan watermark kustom. Berfungsi offline, dapat diinstall sebagai aplikasi." />
+		<meta name="theme-color" content="#0078d4" />
+		<meta name="mobile-web-app-capable" content="yes" />
+		<meta name="apple-mobile-web-app-capable" content="yes" />
+		<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+		<meta name="apple-mobile-web-app-title" content="QR Maker" />
+		
+		<title>Alat Konversi Teks ke QR</title>
+		
+		<!-- PWA Manifest -->
+		<link rel="manifest" href="./manifest.json?v=2" />
+		
+		<!-- Icons -->
+		<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+		<link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
+		<link rel="apple-touch-icon" href="./icon-192.png" />
+		
+		<style>
+			/* Fluent Design System Variables */
+			:root {
+				--fluent-bg: #f3f3f3;
+				--fluent-surface: rgba(243, 243, 243, 0.7);
+				--fluent-card: rgba(255, 255, 255, 0.7);
+				--fluent-accent: #0078d4;
+				--fluent-accent-hover: #106ebe;
+				--fluent-accent-press: #005a9e;
+				--fluent-text: #201f1e;
+				--fluent-text-secondary: #605e5c;
+				--fluent-border: rgba(0, 0, 0, 0.0578);
+				--fluent-shadow: 0 3.2px 7.2px 0 rgba(0,0,0,.132), 0 0.6px 1.8px 0 rgba(0,0,0,.108);
+				--fluent-shadow-hover: 0 6.4px 14.4px 0 rgba(0,0,0,.132), 0 1.2px 3.6px 0 rgba(0,0,0,.108);
+			}
+
+			* {
+				box-sizing: border-box;
+			}
+
+			body {
+				font-family: 'Segoe UI Variable', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', sans-serif;
+				padding: 16px;
+				background: var(--fluent-bg);
+				color: var(--fluent-text);
+				margin: 0;
+				min-height: 100dvh;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				overflow-x: hidden;
+			}
+
+			.container {
+				width: 100%;
+				max-width: 1120px;
+				margin: 0 auto;
+				background: var(--fluent-card);
+				backdrop-filter: blur(40px);
+				-webkit-backdrop-filter: blur(40px);
+				padding: 20px 24px;
+				border-radius: 8px;
+				border: 1px solid var(--fluent-border);
+				box-shadow: var(--fluent-shadow);
+				transition: box-shadow 0.2s ease;
+			}
+
+			.container:hover {
+				box-shadow: var(--fluent-shadow-hover);
+			}
+
+			h1 {
+				font-size: 22px;
+				font-weight: 600;
+				margin: 0 0 4px 0;
+				color: var(--fluent-text);
+			}
+
+			.meta {
+				font-size: 13px;
+				color: var(--fluent-text-secondary);
+				margin-bottom: 14px;
+				line-height: 1.5;
+			}
+
+			.workspace-grid {
+				display: grid;
+				grid-template-columns: minmax(0, 1.25fr) minmax(260px, 0.95fr);
+				gap: 20px;
+				align-items: stretch;
+			}
+
+			.editor-col,
+			.preview-col {
+				min-width: 0;
+			}
+
+			.text-inputs-row {
+				display: flex;
+				gap: 12px;
+				align-items: flex-start;
+			}
+
+			.main-text-col {
+				flex: 1.4;
+				min-width: 0;
+			}
+
+			.wm-text-col {
+				flex: 1;
+				min-width: 0;
+			}
+
+			.wm-text-col[hidden] {
+				display: none;
+			}
+
+			label {
+				font-size: 14px;
+				font-weight: 600;
+				color: var(--fluent-text);
+				display: block;
+				margin-bottom: 8px;
+			}
+
+			.textarea-wrapper {
+				position: relative;
+			}
+
+			.textarea-reset-btn {
+				position: absolute;
+				top: 8px;
+				right: 8px;
+				padding: 4px 10px;
+				font-size: 12px;
+				width: auto;
+			}
+
+			textarea {
+				width: 100%;
+				height: 76px;
+				padding: 11px 76px 11px 11px;
+				font-size: 14px;
+				font-family: 'Segoe UI Variable', 'Segoe UI', sans-serif;
+				border: 1px solid var(--fluent-border);
+				border-radius: 4px;
+				resize: vertical;
+				background: rgba(255, 255, 255, 0.7);
+				color: var(--fluent-text);
+				transition: border-color 0.1s ease, background 0.1s ease;
+			}
+
+			textarea:hover {
+				background: rgba(255, 255, 255, 0.9);
+				border-color: rgba(0, 0, 0, 0.15);
+			}
+
+			textarea:focus {
+				outline: none;
+				border-color: var(--fluent-accent);
+				background: rgba(255, 255, 255, 1);
+			}
+
+			input[type="number"],
+			input[type="text"],
+			select {
+				padding: 8px 11px;
+				font-size: 14px;
+				font-family: 'Segoe UI Variable', 'Segoe UI', sans-serif;
+				border: 1px solid var(--fluent-border);
+				border-radius: 4px;
+				background: rgba(255, 255, 255, 0.7);
+				color: var(--fluent-text);
+				transition: border-color 0.1s ease, background 0.1s ease;
+			}
+
+			input:hover,
+			select:hover {
+				background: rgba(255, 255, 255, 0.9);
+				border-color: rgba(0, 0, 0, 0.15);
+			}
+
+			input:focus,
+			select:focus {
+				outline: none;
+				border-color: var(--fluent-accent);
+				background: rgba(255, 255, 255, 1);
+			}
+
+			.controls {
+				display: flex;
+				gap: 12px;
+				align-items: center;
+				margin-top: 12px;
+				flex-wrap: wrap;
+			}
+
+			.row {
+				display: flex;
+				gap: 8px;
+				align-items: center;
+			}
+
+			.spacer {
+				flex: 1;
+			}
+
+			button {
+				padding: 8px 20px;
+				font-size: 14px;
+				font-weight: 600;
+				font-family: 'Segoe UI Variable', 'Segoe UI', sans-serif;
+				border-radius: 4px;
+				border: 1px solid var(--fluent-border);
+				background: rgba(255, 255, 255, 0.7);
+				color: var(--fluent-text);
+				cursor: pointer;
+				transition: all 0.1s ease;
+				backdrop-filter: blur(20px);
+			}
+
+			button:hover {
+				background: rgba(249, 249, 249, 0.9);
+				border-color: rgba(0, 0, 0, 0.15);
+				box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+			}
+
+			button:active {
+				transform: scale(0.98);
+			}
+
+			button.primary {
+				background: var(--fluent-accent);
+				color: white;
+				border-color: var(--fluent-accent);
+			}
+
+			button.primary:hover {
+				background: var(--fluent-accent-hover);
+				border-color: var(--fluent-accent-hover);
+			}
+
+			button.primary:active {
+				background: var(--fluent-accent-press);
+			}
+
+			button:disabled {
+				opacity: 0.4;
+				cursor: not-allowed;
+				transform: none;
+			}
+
+			button:disabled:hover {
+				background: rgba(255, 255, 255, 0.7);
+				box-shadow: none;
+			}
+
+			button.primary:disabled:hover {
+				background: var(--fluent-accent);
+			}
+
+			.watermark-section,
+			.qr-bg-section {
+				margin-top: 12px;
+				padding: 12px 14px;
+				background: rgba(249, 249, 249, 0.5);
+				backdrop-filter: blur(20px);
+				border: 1px solid var(--fluent-border);
+				border-radius: 6px;
+			}
+
+			.watermark-section > label:first-child,
+			.qr-bg-section > label:first-child {
+				font-size: 14px;
+				font-weight: 600;
+				display: block;
+				margin-bottom: 8px;
+			}
+
+			.watermark-controls,
+			.qr-bg-controls {
+				display: flex;
+				gap: 12px;
+				align-items: center;
+				flex-wrap: wrap;
+			}
+
+			input[type="color"] {
+				width: 48px;
+				height: 36px;
+				padding: 2px;
+				border: 1px solid var(--fluent-border);
+				border-radius: 4px;
+				background: rgba(255, 255, 255, 0.7);
+				cursor: pointer;
+			}
+
+			input[type="color"]:disabled {
+				opacity: 0.4;
+				cursor: not-allowed;
+			}
+
+			input[type="range"] {
+				accent-color: var(--fluent-accent);
+				cursor: pointer;
+			}
+
+			.checkbox-label {
+				display: flex;
+				align-items: center;
+				gap: 6px;
+				font-size: 13px;
+				font-weight: 600;
+				margin-bottom: 0;
+				cursor: pointer;
+			}
+
+			.preview {
+				display: flex;
+				flex-direction: column;
+				gap: 12px;
+				margin-top: 0;
+				padding: 16px;
+				height: 100%;
+				background: rgba(249, 249, 249, 0.5);
+				backdrop-filter: blur(20px);
+				border: 1px solid var(--fluent-border);
+				border-radius: 6px;
+			}
+
+			.preview-canvas-container {
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				gap: 8px;
+			}
+
+			.preview-header {
+				width: 100%;
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 8px;
+			}
+
+			.preview-header label {
+				margin-bottom: 0;
+			}
+
+			.icon-btn {
+				display: inline-flex;
+				align-items: center;
+				justify-content: center;
+				width: 34px;
+				height: 34px;
+				padding: 0;
+			}
+
+			.icon-btn.active {
+				border-color: var(--fluent-accent);
+				background: rgba(0, 120, 212, 0.12);
+				color: var(--fluent-accent);
+				box-shadow: inset 0 0 0 1px var(--fluent-accent);
+			}
+
+			.preview-actions {
+				display: flex;
+				align-items: center;
+				gap: 6px;
+			}
+
+			.bit-shape-grid {
+				display: grid;
+				grid-template-columns: repeat(5, 36px);
+				gap: 6px;
+			}
+
+			.bit-shape-option {
+				display: inline-flex;
+				align-items: center;
+				justify-content: center;
+				width: 36px;
+				height: 36px;
+				padding: 0;
+			}
+
+			.bit-shape-option.active {
+				border-color: var(--fluent-accent);
+				background: rgba(0, 120, 212, 0.12);
+				color: var(--fluent-accent);
+				box-shadow: inset 0 0 0 1px var(--fluent-accent);
+			}
+
+			.gradient-dir-grid {
+				display: grid;
+				grid-template-columns: repeat(4, 34px);
+				gap: 6px;
+			}
+
+			.gradient-dir-grid[hidden] {
+				display: none;
+			}
+
+			.gradient-dir-option,
+			.wm-mode-option,
+			.wm-pos-option {
+				display: inline-flex;
+				align-items: center;
+				justify-content: center;
+				width: 34px;
+				height: 34px;
+				padding: 0;
+			}
+
+			.gradient-dir-option.active,
+			.wm-mode-option.active,
+			.wm-pos-option.active {
+				border-color: var(--fluent-accent);
+				background: rgba(0, 120, 212, 0.12);
+				color: var(--fluent-accent);
+				box-shadow: inset 0 0 0 1px var(--fluent-accent);
+			}
+
+			.wm-mode-grid {
+				display: grid;
+				grid-template-columns: repeat(2, 34px);
+				gap: 6px;
+			}
+
+			.wm-pos-grid {
+				display: grid;
+				grid-template-columns: repeat(5, 34px);
+				gap: 6px;
+			}
+
+			.color-row {
+				display: flex;
+				align-items: center;
+				gap: 6px;
+			}
+
+			.contrast-warning {
+				margin-top: 8px;
+				font-size: 12px;
+				color: #a4262c;
+				min-height: 16px;
+				display: none;
+			}
+
+			.contrast-warning.show {
+				display: block;
+			}
+
+			.knob-control {
+				display: flex;
+				align-items: center;
+				gap: 8px;
+			}
+
+			.rotary-knob {
+				position: relative;
+				width: 44px;
+				height: 44px;
+				cursor: ns-resize;
+				user-select: none;
+				touch-action: none;
+				display: inline-flex;
+				align-items: center;
+				justify-content: center;
+				border-radius: 50%;
+				outline: none;
+			}
+
+			.rotary-knob:focus-visible {
+				box-shadow: 0 0 0 2px var(--fluent-accent);
+			}
+
+			.rotary-knob svg {
+				position: absolute;
+				inset: 0;
+				pointer-events: none;
+			}
+
+			.rotary-knob-cap {
+				width: 28px;
+				height: 28px;
+				border-radius: 50%;
+				background: linear-gradient(145deg, #ffffff, #e6e6e6);
+				border: 1px solid rgba(0, 0, 0, 0.16);
+				box-shadow: 0 2px 4px rgba(0, 0, 0, 0.14);
+				position: relative;
+				transform: rotate(-135deg);
+			}
+
+			.rotary-knob-indicator {
+				position: absolute;
+				top: 3px;
+				left: 50%;
+				width: 2px;
+				height: 7px;
+				margin-left: -1px;
+				border-radius: 1px;
+				background: var(--fluent-accent);
+			}
+
+			.preview canvas {
+				background: white;
+				border: 1px solid var(--fluent-border);
+				border-radius: 4px;
+				box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+				max-width: 100%;
+				max-height: min(260px, 36dvh);
+				width: auto;
+				height: auto;
+				aspect-ratio: 1 / 1;
+			}
+
+			.preview canvas.transparent-bg {
+				background-color: #ffffff;
+				background-image:
+					linear-gradient(45deg, #e0e0e0 25%, transparent 25%),
+					linear-gradient(-45deg, #e0e0e0 25%, transparent 25%),
+					linear-gradient(45deg, transparent 75%, #e0e0e0 75%),
+					linear-gradient(-45deg, transparent 75%, #e0e0e0 75%);
+				background-size: 16px 16px;
+				background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+			}
+
+			.preview-data {
+				display: flex;
+				flex-direction: column;
+				min-width: 0;
+			}
+
+			pre {
+				font-size: 12px;
+				font-family: 'Cascadia Code', 'Consolas', monospace;
+				max-width: 100%;
+				overflow: auto;
+				background: rgba(255, 255, 255, 0.7);
+				padding: 12px;
+				border-radius: 4px;
+				border: 1px solid var(--fluent-border);
+				height: 72px;
+				white-space: nowrap;
+				color: var(--fluent-text-secondary);
+				margin: 8px 0 0 0;
+			}
+
+			footer {
+				margin-top: 14px;
+				padding-top: 12px;
+				border-top: 1px solid var(--fluent-border);
+				font-size: 12px;
+				color: var(--fluent-text-secondary);
+				line-height: 1.5;
+			}
+
+			footer strong {
+				color: var(--fluent-text);
+			}
+
+			/* Responsive */
+			@media (max-width: 820px) {
+				body {
+					align-items: flex-start;
+					padding: 12px;
+				}
+
+				.container {
+					padding: 16px;
+				}
+
+				.workspace-grid {
+					grid-template-columns: 1fr;
+					gap: 14px;
+				}
+
+				.text-inputs-row {
+					flex-direction: column;
+				}
+
+				.controls {
+					flex-direction: column;
+					align-items: stretch;
+				}
+
+				.row {
+					flex-direction: column;
+					align-items: stretch;
+				}
+
+				button {
+					width: 100%;
+				}
+
+				.textarea-reset-btn {
+					width: auto;
+				}
+
+				.icon-btn {
+					width: 34px;
+				}
+
+				.bit-shape-option {
+					width: 36px;
+				}
+
+				.gradient-dir-option,
+				.wm-mode-option,
+				.wm-pos-option {
+					width: 34px;
+				}
+			}
+		</style>
+		<!-- QRious Library (Local) -->
+		<script src="./qrious.min.js?v=2"></script>
+	</head>
+	<body>
+		<div class="container">
+			<h1>Alat Konversi Teks → QR</h1>
+			<p class="meta">Masukkan teks di bawah, kode QR akan dibuat otomatis saat mengetik. Hasil dapat diunduh sebagai gambar PNG.</p>
+
+			<div class="workspace-grid">
+				<div class="editor-col">
+					<div class="text-inputs-row">
+						<div class="main-text-col">
+							<label for="text">Teks / URL</label>
+							<div class="textarea-wrapper">
+								<textarea id="text" placeholder="Ketik teks atau URL di sini..."></textarea>
+								<button id="reset" type="button" class="textarea-reset-btn" title="Reset semua">Reset</button>
+							</div>
+						</div>
+						<div id="watermark-text-group" class="wm-text-col">
+							<label for="watermark">Teks Watermark</label>
+							<input id="watermark" type="text" placeholder="© Your Name" style="width:100%" />
+							<input id="watermark-font" type="file" title="Pilih file font (TTF, OTF, WOFF, WOFF2, dll.)" style="width:100%;font-size:12px;margin-top:6px" />
+							<span id="watermark-font-status" style="font-size:11px;color:var(--fluent-text-secondary);display:block;margin-top:2px"></span>
+						</div>
+					</div>
+
+		<div class="qr-bg-section">
+			<label>Pengaturan Tampilan QR</label>
+			<div class="qr-bg-controls">
+				<div>
+					<label style="font-size:13px;margin-bottom:4px">Bentuk Bit:</label>
+					<div id="qr-bit-shape" class="bit-shape-grid" role="radiogroup" aria-label="Bentuk Bit">
+						<button type="button" class="bit-shape-option active" data-shape="square" title="Kotak (Default)" aria-label="Kotak" aria-pressed="true">
+							<svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+								<rect x="2" y="2" width="7" height="7" />
+								<rect x="11" y="2" width="7" height="7" />
+								<rect x="2" y="11" width="7" height="7" />
+								<rect x="11" y="11" width="7" height="7" />
+							</svg>
+						</button>
+						<button type="button" class="bit-shape-option" data-shape="rounded" title="Kotak Membulat" aria-label="Kotak Membulat" aria-pressed="false">
+							<svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+								<rect x="2" y="2" width="7" height="7" rx="2.2" />
+								<rect x="11" y="2" width="7" height="7" rx="2.2" />
+								<rect x="2" y="11" width="7" height="7" rx="2.2" />
+								<rect x="11" y="11" width="7" height="7" rx="2.2" />
+							</svg>
+						</button>
+						<button type="button" class="bit-shape-option" data-shape="dots" title="Bulat (Titik)" aria-label="Bulat" aria-pressed="false">
+							<svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+								<circle cx="5.5" cy="5.5" r="3.3" />
+								<circle cx="14.5" cy="5.5" r="3.3" />
+								<circle cx="5.5" cy="14.5" r="3.3" />
+								<circle cx="14.5" cy="14.5" r="3.3" />
+							</svg>
+						</button>
+						<button type="button" class="bit-shape-option" data-shape="diamond" title="Belah Ketupat" aria-label="Belah Ketupat" aria-pressed="false">
+							<svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+								<polygon points="5.5,2 9,5.5 5.5,9 2,5.5" />
+								<polygon points="14.5,2 18,5.5 14.5,9 11,5.5" />
+								<polygon points="5.5,11 9,14.5 5.5,18 2,14.5" />
+								<polygon points="14.5,11 18,14.5 14.5,18 11,14.5" />
+							</svg>
+						</button>
+						<button type="button" class="bit-shape-option" data-shape="classy" title="Klasik (Daun)" aria-label="Klasik" aria-pressed="false">
+							<svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+								<path d="M5,2 H9 V6 A3,3 0 0 1 6,9 H2 V5 A3,3 0 0 1 5,2 Z" />
+								<path d="M14,2 H18 V6 A3,3 0 0 1 15,9 H11 V5 A3,3 0 0 1 14,2 Z" />
+								<path d="M5,11 H9 V15 A3,3 0 0 1 6,18 H2 V14 A3,3 0 0 1 5,11 Z" />
+								<path d="M14,11 H18 V15 A3,3 0 0 1 15,18 H11 V14 A3,3 0 0 1 14,11 Z" />
+							</svg>
+						</button>
+						<button type="button" class="bit-shape-option" data-shape="extra-rounded" title="Sangat Bulat" aria-label="Sangat Bulat" aria-pressed="false">
+							<svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+								<rect x="2" y="2" width="7" height="7" rx="3.2" />
+								<rect x="11" y="2" width="7" height="7" rx="3.2" />
+								<rect x="2" y="11" width="7" height="7" rx="3.2" />
+								<rect x="11" y="11" width="7" height="7" rx="3.2" />
+							</svg>
+						</button>
+						<button type="button" class="bit-shape-option" data-shape="classy-alt" title="Daun Terbalik" aria-label="Daun Terbalik" aria-pressed="false">
+							<svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+								<path d="M2,2 H6 A3,3 0 0 1 9,5 V9 H5 A3,3 0 0 1 2,6 Z" />
+								<path d="M11,2 H15 A3,3 0 0 1 18,5 V9 H14 A3,3 0 0 1 11,6 Z" />
+								<path d="M2,11 H6 A3,3 0 0 1 9,14 V18 H5 A3,3 0 0 1 2,15 Z" />
+								<path d="M11,11 H15 A3,3 0 0 1 18,14 V18 H14 A3,3 0 0 1 11,15 Z" />
+							</svg>
+						</button>
+						<button type="button" class="bit-shape-option" data-shape="star" title="Bintang" aria-label="Bintang" aria-pressed="false">
+							<svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+								<polygon points="5.5,2 6.8,4.2 9,5.5 6.8,6.8 5.5,9 4.2,6.8 2,5.5 4.2,4.2" />
+								<polygon points="14.5,2 15.8,4.2 18,5.5 15.8,6.8 14.5,9 13.2,6.8 11,5.5 13.2,4.2" />
+								<polygon points="5.5,11 6.8,13.2 9,14.5 6.8,15.8 5.5,18 4.2,15.8 2,14.5 4.2,13.2" />
+								<polygon points="14.5,11 15.8,13.2 18,14.5 15.8,15.8 14.5,18 13.2,15.8 11,14.5 13.2,13.2" />
+							</svg>
+						</button>
+						<button type="button" class="bit-shape-option" data-shape="cross" title="Plus (+)" aria-label="Plus" aria-pressed="false">
+							<svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+								<path d="M4.2,2 H6.8 V4.2 H9 V6.8 H6.8 V9 H4.2 V6.8 H2 V4.2 H4.2 Z" />
+								<path d="M13.2,2 H15.8 V4.2 H18 V6.8 H15.8 V9 H13.2 V6.8 H11 V4.2 H13.2 Z" />
+								<path d="M4.2,11 H6.8 V13.2 H9 V15.8 H6.8 V18 H4.2 V15.8 H2 V13.2 H4.2 Z" />
+								<path d="M13.2,11 H15.8 V13.2 H18 V15.8 H15.8 V18 H13.2 V15.8 H11 V13.2 H13.2 Z" />
+							</svg>
+						</button>
+						<button type="button" class="bit-shape-option" data-shape="bars-v" title="Garis Vertikal" aria-label="Garis Vertikal" aria-pressed="false">
+							<svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+								<rect x="3" y="2" width="4.5" height="7" rx="2" />
+								<rect x="12.5" y="2" width="4.5" height="7" rx="2" />
+								<rect x="3" y="11" width="4.5" height="7" rx="2" />
+								<rect x="12.5" y="11" width="4.5" height="7" rx="2" />
+							</svg>
+						</button>
+					</div>
+				</div>
+				<div>
+					<label for="qr-bg-color" style="font-size:13px;margin-bottom:4px">Warna Latar:</label>
+					<input id="qr-bg-color" type="color" value="#ffffff" />
+				</div>
+				<div>
+					<label for="qr-fg-color" style="font-size:13px;margin-bottom:4px">Warna Bit:</label>
+					<div class="color-row">
+						<input id="qr-fg-color" type="color" value="#000000" title="Warna Bit" />
+						<label class="checkbox-label" for="qr-fg-gradient">
+							<input id="qr-fg-gradient" type="checkbox" />
+							Gradien
+						</label>
+						<input id="qr-fg-color-2" type="color" value="#0078d4" title="Warna Gradien 2" hidden />
+						<div id="qr-fg-gradient-dir" class="gradient-dir-grid" role="radiogroup" aria-label="Arah Gradien" hidden>
+							<button type="button" class="gradient-dir-option active" data-dir="to-br" title="Diagonal ↘" aria-label="Diagonal" aria-pressed="true">
+								<svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">
+									<defs><linearGradient id="g-br" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="currentColor" /><stop offset="100%" stop-color="currentColor" stop-opacity="0.2" /></linearGradient></defs>
+									<rect x="2" y="2" width="16" height="16" rx="3" fill="url(#g-br)" />
+								</svg>
+							</button>
+							<button type="button" class="gradient-dir-option" data-dir="to-r" title="Horizontal →" aria-label="Horizontal" aria-pressed="false">
+								<svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">
+									<defs><linearGradient id="g-r" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="currentColor" /><stop offset="100%" stop-color="currentColor" stop-opacity="0.2" /></linearGradient></defs>
+									<rect x="2" y="2" width="16" height="16" rx="3" fill="url(#g-r)" />
+								</svg>
+							</button>
+							<button type="button" class="gradient-dir-option" data-dir="to-b" title="Vertikal ↓" aria-label="Vertikal" aria-pressed="false">
+								<svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">
+									<defs><linearGradient id="g-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="currentColor" /><stop offset="100%" stop-color="currentColor" stop-opacity="0.2" /></linearGradient></defs>
+									<rect x="2" y="2" width="16" height="16" rx="3" fill="url(#g-b)" />
+								</svg>
+							</button>
+							<button type="button" class="gradient-dir-option" data-dir="radial" title="Radial ◉" aria-label="Radial" aria-pressed="false">
+								<svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">
+									<defs><radialGradient id="g-rad" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="currentColor" /><stop offset="100%" stop-color="currentColor" stop-opacity="0.2" /></radialGradient></defs>
+									<rect x="2" y="2" width="16" height="16" rx="3" fill="url(#g-rad)" />
+								</svg>
+							</button>
+						</div>
+					</div>
+				</div>
+			</div>
+			<div id="qr-contrast-warning" class="contrast-warning" role="alert"></div>
+		</div>
+
+		<div class="watermark-section">
+			<label>Watermark Kustom (opsional)</label>
+			<div class="watermark-controls">
+				<div>
+					<label style="font-size:13px;margin-bottom:4px">Jenis:</label>
+					<div id="watermark-mode" class="wm-mode-grid" role="radiogroup" aria-label="Jenis Watermark">
+						<button type="button" class="wm-mode-option active" data-mode="text" title="Teks" aria-label="Teks" aria-pressed="true">
+							<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+								<line x1="4" y1="5" x2="16" y2="5" />
+								<line x1="10" y1="5" x2="10" y2="16" />
+							</svg>
+						</button>
+						<button type="button" class="wm-mode-option" data-mode="image" title="Gambar" aria-label="Gambar" aria-pressed="false">
+							<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+								<rect x="3" y="4" width="14" height="12" rx="2" />
+								<circle cx="7.5" cy="8.5" r="1.2" fill="currentColor" stroke="none" />
+								<polyline points="4 14 8.5 10 12 13 14.5 10.5 17 14" />
+							</svg>
+						</button>
+					</div>
+				</div>
+				<div id="watermark-image-group" hidden>
+					<label for="watermark-image" style="font-size:13px;margin-bottom:4px">Gambar:</label>
+					<input id="watermark-image" type="file" accept="image/*" style="max-width:190px;font-size:12px" />
+				</div>
+				<div>
+					<label style="font-size:13px;margin-bottom:4px">Posisi:</label>
+					<div id="watermark-position" class="wm-pos-grid" role="radiogroup" aria-label="Posisi Watermark">
+						<button type="button" class="wm-pos-option" data-pos="top-left" title="Kiri atas" aria-label="Kiri atas" aria-pressed="false">
+							<svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">
+								<rect x="2" y="2" width="16" height="16" rx="2" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.5" />
+								<rect x="4" y="4" width="5" height="5" rx="1" fill="currentColor" />
+							</svg>
+						</button>
+						<button type="button" class="wm-pos-option" data-pos="top-right" title="Kanan atas" aria-label="Kanan atas" aria-pressed="false">
+							<svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">
+								<rect x="2" y="2" width="16" height="16" rx="2" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.5" />
+								<rect x="11" y="4" width="5" height="5" rx="1" fill="currentColor" />
+							</svg>
+						</button>
+						<button type="button" class="wm-pos-option active" data-pos="center" title="Tengah" aria-label="Tengah" aria-pressed="true">
+							<svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">
+								<rect x="2" y="2" width="16" height="16" rx="2" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.5" />
+								<rect x="7.5" y="7.5" width="5" height="5" rx="1" fill="currentColor" />
+							</svg>
+						</button>
+						<button type="button" class="wm-pos-option" data-pos="bottom-left" title="Kiri bawah" aria-label="Kiri bawah" aria-pressed="false">
+							<svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">
+								<rect x="2" y="2" width="16" height="16" rx="2" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.5" />
+								<rect x="4" y="11" width="5" height="5" rx="1" fill="currentColor" />
+							</svg>
+						</button>
+						<button type="button" class="wm-pos-option" data-pos="bottom-right" title="Kanan bawah" aria-label="Kanan bawah" aria-pressed="false">
+							<svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">
+								<rect x="2" y="2" width="16" height="16" rx="2" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.5" />
+								<rect x="11" y="11" width="5" height="5" rx="1" fill="currentColor" />
+							</svg>
+						</button>
+					</div>
+				</div>
+				<div>
+					<label for="watermark-size-knob" style="font-size:13px;margin-bottom:4px">Ukuran:</label>
+					<div class="knob-control">
+						<div id="watermark-size-knob" class="rotary-knob" role="slider" tabindex="0" aria-label="Ukuran Watermark" aria-valuemin="8" aria-valuemax="72" aria-valuenow="16" title="Geser naik/turun atau scroll untuk mengatur ukuran">
+							<svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true">
+								<circle cx="22" cy="22" r="18" fill="none" stroke="rgba(0,0,0,0.12)" stroke-width="3" stroke-dasharray="84.82 113.1" stroke-linecap="round" transform="rotate(135 22 22)" />
+								<circle id="knob-arc-progress" cx="22" cy="22" r="18" fill="none" stroke="var(--fluent-accent)" stroke-width="3" stroke-dasharray="84.82 113.1" stroke-dashoffset="74" stroke-linecap="round" transform="rotate(135 22 22)" />
+							</svg>
+							<div id="knob-cap" class="rotary-knob-cap">
+								<span class="rotary-knob-indicator"></span>
+							</div>
+						</div>
+						<input id="watermark-size" type="hidden" value="16" />
+						<span id="watermark-size-value" style="font-size:13px;min-width:44px">16 px</span>
+					</div>
+				</div>
+				</div>
+			</div>
+				</div>
+				<div class="preview-col">
+					<div class="preview">
+			<div class="preview-canvas-container">
+				<div class="preview-header">
+					<label>Preview</label>
+					<div class="preview-actions">
+						<button id="qr-bg-transparent" type="button" class="icon-btn" aria-pressed="false" title="Latar Transparan (PNG)" aria-label="Latar Transparan (PNG)">
+							<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+								<rect x="2" y="2" width="4" height="4" opacity="0.85" />
+								<rect x="10" y="2" width="4" height="4" opacity="0.85" />
+								<rect x="6" y="6" width="4" height="4" opacity="0.85" />
+								<rect x="2" y="10" width="4" height="4" opacity="0.85" />
+								<rect x="10" y="10" width="4" height="4" opacity="0.85" />
+							</svg>
+						</button>
+						<button id="download" type="button" class="primary icon-btn" disabled title="Download PNG" aria-label="Download PNG">
+							<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+								<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+								<polyline points="7 10 12 15 17 10" />
+								<line x1="12" y1="15" x2="12" y2="3" />
+							</svg>
+						</button>
+					</div>
+				</div>
+				<canvas id="qr-canvas" width="512" height="512"></canvas>
+			</div>
+			<div class="preview-data">
+				<label>Data URL</label>
+				<pre id="data-url">(belum dibuat)</pre>
+			</div>
+		</div>
+				</div>
+			</div>
+
+		<footer>
+			<strong>Catatan:</strong> Jika teks kosong, tombol Download akan dinonaktifkan. Watermark bersifat opsional dan otomatis memotong bit QR dengan margin aman (ECC Level H).
+		</footer>
+	</div>
+
+		<script>
+		// Elemen
+		const textEl = document.getElementById('text');
+		const DEFAULT_QR_SIZE = 512;
+		const downloadBtn = document.getElementById('download');
+		const resetBtn = document.getElementById('reset');
+		const canvas = document.getElementById('qr-canvas');
+		const dataUrlPre = document.getElementById('data-url');
+		const watermarkEl = document.getElementById('watermark');
+		const watermarkFontEl = document.getElementById('watermark-font');
+		const watermarkFontStatusEl = document.getElementById('watermark-font-status');
+		const watermarkModeButtons = document.querySelectorAll('.wm-mode-option');
+		let customFontFamily = '';
+		let customFontCounter = 0;
+
+		function getWatermarkFont(fontSize) {
+			return `bold ${fontSize}px ${customFontFamily ? `"${customFontFamily}", ` : ''}sans-serif`;
+		}
+		const watermarkTextGroup = document.getElementById('watermark-text-group');
+		const watermarkImageGroup = document.getElementById('watermark-image-group');
+		const watermarkImageEl = document.getElementById('watermark-image');
+		const watermarkPosButtons = document.querySelectorAll('.wm-pos-option');
+		let currentWatermarkMode = 'text';
+		let currentWatermarkPos = 'center';
+		const watermarkSizeEl = document.getElementById('watermark-size');
+		const watermarkSizeValueEl = document.getElementById('watermark-size-value');
+		const watermarkSizeKnob = document.getElementById('watermark-size-knob');
+		const knobCapEl = document.getElementById('knob-cap');
+		const knobArcProgressEl = document.getElementById('knob-arc-progress');
+		const KNOB_ARC_LEN = 84.82;
+		let knobMin = 8;
+		let knobMax = 72;
+		let knobValue = 16;
+
+		function setWatermarkSize(val, triggerRender = false) {
+			knobValue = Math.max(knobMin, Math.min(knobMax, Math.round(val)));
+			watermarkSizeEl.value = knobValue;
+			watermarkSizeValueEl.textContent = `${knobValue} px`;
+			watermarkSizeKnob.setAttribute('aria-valuemin', String(knobMin));
+			watermarkSizeKnob.setAttribute('aria-valuemax', String(knobMax));
+			watermarkSizeKnob.setAttribute('aria-valuenow', String(knobValue));
+
+			const t = knobMax > knobMin ? (knobValue - knobMin) / (knobMax - knobMin) : 0;
+			const angle = -135 + t * 270;
+			knobCapEl.style.transform = `rotate(${angle}deg)`;
+			knobArcProgressEl.style.strokeDashoffset = String(KNOB_ARC_LEN * (1 - t));
+
+			if (triggerRender && textEl.value.trim()) {
+				generateQR();
+			}
+		}
+		let watermarkImg = null;
+		let lastQrMetrics = { moduleSize: 12, offset: 48, width: 21, qrPx: 416 };
+		const bgColorEl = document.getElementById('qr-bg-color');
+		const bgTransparentEl = document.getElementById('qr-bg-transparent');
+		const fgColorEl = document.getElementById('qr-fg-color');
+		const fgGradientEl = document.getElementById('qr-fg-gradient');
+		const fgColor2El = document.getElementById('qr-fg-color-2');
+		const fgGradientDirEl = document.getElementById('qr-fg-gradient-dir');
+		const gradientDirButtons = document.querySelectorAll('.gradient-dir-option');
+		const contrastWarningEl = document.getElementById('qr-contrast-warning');
+		let currentGradientDir = 'to-br';
+
+		function setGradientDir(dir) {
+			currentGradientDir = dir || 'to-br';
+			gradientDirButtons.forEach((btn) => {
+				const isActive = btn.dataset.dir === currentGradientDir;
+				btn.classList.toggle('active', isActive);
+				btn.setAttribute('aria-pressed', String(isActive));
+			});
+		}
+		const MIN_CONTRAST = 3.0;
+		let isBgTransparent = false;
+		let lastValidBg = '#ffffff';
+		let lastValidFg1 = '#000000';
+		let lastValidFg2 = '#0078d4';
+
+		function hexToRgb(hex) {
+			const clean = (hex || '#000000').replace('#', '');
+			const full = clean.length === 3
+				? clean.split('').map((c) => c + c).join('')
+				: clean;
+			const num = parseInt(full, 16);
+			return {
+				r: (num >> 16) & 255,
+				g: (num >> 8) & 255,
+				b: num & 255,
+			};
+		}
+
+		function relativeLuminance(hex) {
+			const { r, g, b } = hexToRgb(hex);
+			const [rs, gs, bs] = [r, g, b].map((v) => {
+				const s = v / 255;
+				return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+			});
+			return 0.2126 * rs + 0.7152 * gs + 0.0722 * bs;
+		}
+
+		function contrastRatio(hexA, hexB) {
+			const l1 = relativeLuminance(hexA);
+			const l2 = relativeLuminance(hexB);
+			const lighter = Math.max(l1, l2);
+			const darker = Math.min(l1, l2);
+			return (lighter + 0.05) / (darker + 0.05);
+		}
+
+		function showContrastWarning(msg) {
+			contrastWarningEl.textContent = msg;
+			contrastWarningEl.classList.add('show');
+		}
+
+		function clearContrastWarning() {
+			contrastWarningEl.textContent = '';
+			contrastWarningEl.classList.remove('show');
+		}
+
+		function hasValidContrast(bgHex, fg1Hex, fg2Hex, useGradient) {
+			if (contrastRatio(bgHex, fg1Hex) < MIN_CONTRAST) return false;
+			if (useGradient && contrastRatio(bgHex, fg2Hex) < MIN_CONTRAST) return false;
+			return true;
+		}
+
+		function validateColors(changedTarget) {
+			if (isBgTransparent) {
+				lastValidFg1 = fgColorEl.value;
+				lastValidFg2 = fgColor2El.value;
+				clearContrastWarning();
+				return true;
+			}
+
+			const ok = hasValidContrast(
+				bgColorEl.value,
+				fgColorEl.value,
+				fgColor2El.value,
+				fgGradientEl.checked
+			);
+
+			if (!ok) {
+				if (changedTarget === 'bg') bgColorEl.value = lastValidBg;
+				else if (changedTarget === 'fg1') fgColorEl.value = lastValidFg1;
+				else if (changedTarget === 'fg2') fgColor2El.value = lastValidFg2;
+				showContrastWarning('Kontras terlalu rendah (min. 3:1) agar QR tetap terbaca.');
+				return false;
+			}
+
+			lastValidBg = bgColorEl.value;
+			lastValidFg1 = fgColorEl.value;
+			lastValidFg2 = fgColor2El.value;
+			clearContrastWarning();
+			return true;
+		}
+
+		function setBgTransparent(val) {
+			isBgTransparent = Boolean(val);
+			bgTransparentEl.classList.toggle('active', isBgTransparent);
+			bgTransparentEl.setAttribute('aria-pressed', String(isBgTransparent));
+			bgColorEl.disabled = isBgTransparent;
+			canvas.classList.toggle('transparent-bg', isBgTransparent);
+
+			if (!isBgTransparent && !hasValidContrast(bgColorEl.value, fgColorEl.value, fgColor2El.value, fgGradientEl.checked)) {
+				const whiteMin = fgGradientEl.checked
+					? Math.min(contrastRatio('#ffffff', fgColorEl.value), contrastRatio('#ffffff', fgColor2El.value))
+					: contrastRatio('#ffffff', fgColorEl.value);
+				const blackMin = fgGradientEl.checked
+					? Math.min(contrastRatio('#000000', fgColorEl.value), contrastRatio('#000000', fgColor2El.value))
+					: contrastRatio('#000000', fgColorEl.value);
+				bgColorEl.value = whiteMin >= blackMin ? '#ffffff' : '#000000';
+				lastValidBg = bgColorEl.value;
+			}
+			clearContrastWarning();
+		}
+		const bitShapeButtons = document.querySelectorAll('.bit-shape-option');
+		let currentBitShape = 'square';
+
+		function setBitShape(shape) {
+			currentBitShape = shape || 'square';
+			bitShapeButtons.forEach((btn) => {
+				const isActive = btn.dataset.shape === currentBitShape;
+				btn.classList.toggle('active', isActive);
+				btn.setAttribute('aria-pressed', String(isActive));
+			});
+		}
+
+			// Inisialisasi QRious ke canvas
+			const QUIET_ZONE_MODULES = 4;
+			const qr = new QRious({
+				element: canvas,
+				value: '',
+				size: DEFAULT_QR_SIZE,
+				level: 'H',
+				background: '#ffffff',
+				backgroundAlpha: 1,
+			});
+
+		qr._canvasRenderer.getModuleSize = function (frame) {
+			return Math.max(1, Math.floor(this.qrious.size / (frame.width + QUIET_ZONE_MODULES * 2)));
+		};
+
+		qr._canvasRenderer.getOffset = function (frame) {
+			const moduleSize = this.getModuleSize(frame);
+			return Math.max(0, Math.floor((this.qrious.size - moduleSize * frame.width) / 2));
+		};
+
+		function isFinderModule(x, y, width) {
+			return (
+				(x < 7 && y < 7) ||
+				(x >= width - 7 && y < 7) ||
+				(x < 7 && y >= width - 7)
+			);
+		}
+
+		function drawRoundedRect(ctx, x, y, w, h, tl, tr, br, bl) {
+			ctx.beginPath();
+			ctx.moveTo(x + tl, y);
+			ctx.lineTo(x + w - tr, y);
+			ctx.quadraticCurveTo(x + w, y, x + w, y + tr);
+			ctx.lineTo(x + w, y + h - br);
+			ctx.quadraticCurveTo(x + w, y + h, x + w - br, y + h);
+			ctx.lineTo(x + bl, y + h);
+			ctx.quadraticCurveTo(x, y + h, x, y + h - bl);
+			ctx.lineTo(x, y + tl);
+			ctx.quadraticCurveTo(x, y, x + tl, y);
+			ctx.closePath();
+			ctx.fill();
+		}
+
+		qr._canvasRenderer.draw = function (frame) {
+			const moduleSize = this.getModuleSize(frame);
+			const offset = this.getOffset(frame);
+			const ctx = this.element.getContext('2d');
+			const width = frame.width;
+			const shape = currentBitShape || 'square';
+			lastQrMetrics = { moduleSize, offset, width, qrPx: moduleSize * width };
+			const wmLayout = getWatermarkLayout(ctx, lastQrMetrics);
+
+			if (fgGradientEl.checked) {
+				const qrSize = moduleSize * width;
+				const dir = currentGradientDir;
+				let grad;
+				if (dir === 'to-r') {
+					grad = ctx.createLinearGradient(offset, offset, offset + qrSize, offset);
+				} else if (dir === 'to-b') {
+					grad = ctx.createLinearGradient(offset, offset, offset, offset + qrSize);
+				} else if (dir === 'radial') {
+					const cx = offset + qrSize / 2;
+					const cy = offset + qrSize / 2;
+					grad = ctx.createRadialGradient(cx, cy, moduleSize, cx, cy, qrSize * 0.72);
+				} else {
+					grad = ctx.createLinearGradient(offset, offset, offset + qrSize, offset + qrSize);
+				}
+				grad.addColorStop(0, fgColorEl.value || '#000000');
+				grad.addColorStop(1, fgColor2El.value || '#0078d4');
+				ctx.fillStyle = grad;
+			} else {
+				ctx.fillStyle = fgColorEl.value || '#000000';
+			}
+			ctx.globalAlpha = this.qrious.foregroundAlpha;
+
+			for (let x = 0; x < width; x++) {
+				for (let y = 0; y < width; y++) {
+					if (!frame.buffer[y * width + x]) continue;
+
+					const px = moduleSize * x + offset;
+					const py = moduleSize * y + offset;
+
+					if (
+						wmLayout &&
+						!isFinderModule(x, y, width) &&
+						px + moduleSize > wmLayout.boxX &&
+						px < wmLayout.boxX + wmLayout.totalW &&
+						py + moduleSize > wmLayout.boxY &&
+						py < wmLayout.boxY + wmLayout.totalH
+					) {
+						continue;
+					}
+
+					if (shape === 'square' || isFinderModule(x, y, width)) {
+						ctx.fillRect(px, py, moduleSize, moduleSize);
+					} else if (shape === 'rounded') {
+						const r = moduleSize * 0.35;
+						drawRoundedRect(ctx, px, py, moduleSize, moduleSize, r, r, r, r);
+					} else if (shape === 'dots') {
+						ctx.beginPath();
+						ctx.arc(
+							px + moduleSize / 2,
+							py + moduleSize / 2,
+							moduleSize * 0.45,
+							0,
+							Math.PI * 2
+						);
+						ctx.fill();
+					} else if (shape === 'diamond') {
+						const half = moduleSize / 2;
+						ctx.beginPath();
+						ctx.moveTo(px + half, py);
+						ctx.lineTo(px + moduleSize, py + half);
+						ctx.lineTo(px + half, py + moduleSize);
+						ctx.lineTo(px, py + half);
+						ctx.closePath();
+						ctx.fill();
+					} else if (shape === 'classy') {
+						const r = moduleSize * 0.45;
+						drawRoundedRect(ctx, px, py, moduleSize, moduleSize, r, 0, r, 0);
+					} else if (shape === 'extra-rounded') {
+						const r = moduleSize * 0.48;
+						drawRoundedRect(ctx, px, py, moduleSize, moduleSize, r, r, r, r);
+					} else if (shape === 'classy-alt') {
+						const r = moduleSize * 0.45;
+						drawRoundedRect(ctx, px, py, moduleSize, moduleSize, 0, r, 0, r);
+					} else if (shape === 'star') {
+						const half = moduleSize / 2;
+						const inner = half * 0.42;
+						const cx = px + half;
+						const cy = py + half;
+						ctx.beginPath();
+						ctx.moveTo(cx, py);
+						ctx.lineTo(cx + inner, cy - inner);
+						ctx.lineTo(px + moduleSize, cy);
+						ctx.lineTo(cx + inner, cy + inner);
+						ctx.lineTo(cx, py + moduleSize);
+						ctx.lineTo(cx - inner, cy + inner);
+						ctx.lineTo(px, cy);
+						ctx.lineTo(cx - inner, cy - inner);
+						ctx.closePath();
+						ctx.fill();
+					} else if (shape === 'cross') {
+						const bar = moduleSize * 0.44;
+						const offsetBar = (moduleSize - bar) / 2;
+						ctx.fillRect(px + offsetBar, py, bar, moduleSize);
+						ctx.fillRect(px, py + offsetBar, moduleSize, bar);
+					} else if (shape === 'bars-v') {
+						const barW = moduleSize * 0.68;
+						const barX = px + (moduleSize - barW) / 2;
+						const r = barW * 0.45;
+						drawRoundedRect(ctx, barX, py, barW, moduleSize, r, r, r, r);
+					}
+				}
+			}
+		};
+
+		// flag untuk menandai apakah QR sudah digenerate
+		let generated = false;
+
+		function getWatermarkBoxPosition(totalW, totalH, position, clearPad, metrics) {
+			const { offset, qrPx } = metrics;
+			const edgePad = Math.max(4, clearPad);
+			switch (position) {
+				case 'top-left':
+					return { x: offset + edgePad, y: offset + edgePad };
+				case 'top-right':
+					return { x: offset + qrPx - totalW - edgePad, y: offset + edgePad };
+				case 'bottom-left':
+					return { x: offset + edgePad, y: offset + qrPx - totalH - edgePad };
+				case 'bottom-right':
+					return { x: offset + qrPx - totalW - edgePad, y: offset + qrPx - totalH - edgePad };
+				case 'center':
+				default:
+					return {
+						x: offset + (qrPx - totalW) / 2,
+						y: offset + (qrPx - totalH) / 2,
+					};
+			}
+		}
+
+		function setWatermarkMode(mode, triggerRender = false) {
+			currentWatermarkMode = mode === 'image' ? 'image' : 'text';
+			const isImage = currentWatermarkMode === 'image';
+			watermarkModeButtons.forEach((btn) => {
+				const isActive = btn.dataset.mode === currentWatermarkMode;
+				btn.classList.toggle('active', isActive);
+				btn.setAttribute('aria-pressed', String(isActive));
+			});
+			watermarkTextGroup.hidden = isImage;
+			watermarkImageGroup.hidden = !isImage;
+			knobMin = isImage ? 16 : 8;
+			knobMax = isImage ? 160 : 72;
+			let nextSize = knobValue;
+			if (isImage && nextSize <= 24) nextSize = 72;
+			else if (!isImage && nextSize > 72) nextSize = 16;
+			setWatermarkSize(nextSize, triggerRender);
+		}
+
+		function setWatermarkPos(pos, triggerRender = false) {
+			currentWatermarkPos = pos || 'center';
+			watermarkPosButtons.forEach((btn) => {
+				const isActive = btn.dataset.pos === currentWatermarkPos;
+				btn.classList.toggle('active', isActive);
+				btn.setAttribute('aria-pressed', String(isActive));
+			});
+			if (triggerRender && textEl.value.trim()) {
+				generateQR();
+			}
+		}
+
+		function getWatermarkLayout(ctx, metrics) {
+			const mode = currentWatermarkMode;
+			const position = currentWatermarkPos;
+			const clearPad = Math.max(4, Math.round(metrics.moduleSize * 1.5));
+			const maxArea = metrics.qrPx * metrics.qrPx * 0.2;
+
+			if (mode === 'image') {
+				if (!watermarkImg) return null;
+
+				const maxDim = Math.max(16, Math.min(160, parseInt(watermarkSizeEl.value, 10) || 72));
+				const ratio = Math.min(maxDim / watermarkImg.width, maxDim / watermarkImg.height);
+				let contentW = Math.max(1, Math.round(watermarkImg.width * ratio));
+				let contentH = Math.max(1, Math.round(watermarkImg.height * ratio));
+
+				let totalW = contentW + clearPad * 2;
+				let totalH = contentH + clearPad * 2;
+				if (totalW * totalH > maxArea) {
+					const scale = Math.sqrt(maxArea / (totalW * totalH));
+					contentW = Math.max(8, Math.floor(contentW * scale));
+					contentH = Math.max(8, Math.floor(contentH * scale));
+					totalW = contentW + clearPad * 2;
+					totalH = contentH + clearPad * 2;
+				}
+
+				const { x, y } = getWatermarkBoxPosition(totalW, totalH, position, clearPad, metrics);
+				return { mode, boxX: x, boxY: y, totalW, totalH, clearPad, contentW, contentH };
+			}
+
+			const watermarkText = watermarkEl.value.trim();
+			if (!watermarkText) return null;
+
+			let fontSize = Math.max(8, Math.min(72, parseInt(watermarkSizeEl.value, 10) || 16));
+			ctx.font = getWatermarkFont(fontSize);
+			let contentW = ctx.measureText(watermarkText).width;
+			let contentH = fontSize * 1.2;
+
+			let totalW = contentW + clearPad * 2;
+			let totalH = contentH + clearPad * 2;
+			if (totalW * totalH > maxArea) {
+				const scale = Math.sqrt(maxArea / (totalW * totalH));
+				fontSize = Math.max(8, Math.floor(fontSize * scale));
+				ctx.font = getWatermarkFont(fontSize);
+				contentW = ctx.measureText(watermarkText).width;
+				contentH = fontSize * 1.2;
+				totalW = contentW + clearPad * 2;
+				totalH = contentH + clearPad * 2;
+			}
+
+			const { x, y } = getWatermarkBoxPosition(totalW, totalH, position, clearPad, metrics);
+			return { mode, boxX: x, boxY: y, totalW, totalH, clearPad, contentW, contentH, fontSize, text: watermarkText };
+		}
+
+		function drawWatermark() {
+			const ctx = canvas.getContext('2d');
+			const layout = getWatermarkLayout(ctx, lastQrMetrics);
+			if (!layout) return;
+
+			if (layout.mode === 'image') {
+				ctx.drawImage(
+					watermarkImg,
+					layout.boxX + layout.clearPad,
+					layout.boxY + layout.clearPad,
+					layout.contentW,
+					layout.contentH
+				);
+				return;
+			}
+
+			ctx.font = getWatermarkFont(layout.fontSize);
+			ctx.fillStyle = fgColorEl.value || '#000000';
+			ctx.textBaseline = 'middle';
+			ctx.textAlign = 'center';
+			ctx.fillText(layout.text, layout.boxX + layout.totalW / 2, layout.boxY + layout.totalH / 2);
+		}			function updateButtons() {
+				// download hanya aktif bila sudah pernah digenerate
+				downloadBtn.disabled = !generated;
+			}
+
+			function clearPreview() {
+				const ctx = canvas.getContext('2d');
+				ctx.clearRect(0, 0, canvas.width, canvas.height);
+				if (!isBgTransparent) {
+					ctx.fillStyle = bgColorEl.value || '#ffffff';
+					ctx.fillRect(0, 0, canvas.width, canvas.height);
+				}
+				dataUrlPre.textContent = '(belum dibuat)';
+				generated = false;
+				updateButtons();
+			}
+
+		function generateQR() {
+			const txt = textEl.value.trim();
+			if (!txt) return;
+			const size = DEFAULT_QR_SIZE;
+			const isTransparent = isBgTransparent;
+
+			qr.background = bgColorEl.value || '#ffffff';
+			qr.backgroundAlpha = isTransparent ? 0 : 1;
+			canvas.classList.toggle('transparent-bg', isTransparent);
+
+			// Update QRious size dan value SEBELUM mengubah canvas dimensions
+			// Ini penting karena QRious akan menggambar ketika value di-set
+			qr.size = size;
+			qr.value = txt;
+			qr.update();
+
+			// Setelah QRious menggambar, set dimensi canvas untuk memastikan ukuran benar
+			// TAPI ini akan menghapus canvas, jadi kita perlu trigger redraw dengan mengubah value sedikit
+			if (canvas.width !== size || canvas.height !== size) {
+				canvas.width = size;
+				canvas.height = size;
+				// Re-trigger QRious drawing karena canvas di-clear
+				qr.value = txt;
+			}
+
+			// Pastikan drawing selesai sebelum menambah watermark
+			requestAnimationFrame(() => requestAnimationFrame(() => {
+				// Gambar watermark DI ATAS QR code yang sudah ada
+				drawWatermark();
+
+				const dataUrl = canvas.toDataURL('image/png');
+				dataUrlPre.textContent = dataUrl;
+				generated = true;
+				updateButtons();
+			}));
+		}			function downloadPNG() {
+				const dataUrl = canvas.toDataURL('image/png');
+				const a = document.createElement('a');
+				a.href = dataUrl;
+				const safeName = (textEl.value.trim().slice(0,20) || 'qr')
+					.replace(/[^a-z0-9\-]/gi, '_');
+				const ts = new Date().toISOString().replace(/[:.]/g, '-');
+				a.download = `qr_${safeName}_${ts}.png`;
+				document.body.appendChild(a);
+				a.click();
+				a.remove();
+			}
+
+		function resetAll() {
+			textEl.value = '';
+			bgColorEl.value = '#ffffff';
+			fgColorEl.value = '#000000';
+			fgGradientEl.checked = false;
+			fgColor2El.value = '#0078d4';
+			fgColor2El.hidden = true;
+			setGradientDir('to-br');
+			fgGradientDirEl.hidden = true;
+			lastValidBg = '#ffffff';
+			lastValidFg1 = '#000000';
+			lastValidFg2 = '#0078d4';
+			clearContrastWarning();
+			setBgTransparent(false);
+			setBitShape('square');
+			watermarkEl.value = '';
+			watermarkFontEl.value = '';
+			customFontFamily = '';
+			watermarkFontStatusEl.textContent = '';
+			watermarkImageEl.value = '';
+			watermarkImg = null;
+			setWatermarkMode('text', false);
+			setWatermarkPos('center', false);
+			knobMin = 8;
+			knobMax = 72;
+			setWatermarkSize(16, false);
+			qr.value = '';
+			qr.size = DEFAULT_QR_SIZE;
+			qr.background = '#ffffff';
+			qr.backgroundAlpha = 1;
+			canvas.width = DEFAULT_QR_SIZE;
+			canvas.height = DEFAULT_QR_SIZE;
+			const ctx = canvas.getContext('2d');
+			ctx.fillStyle = '#ffffff';
+			ctx.fillRect(0,0,canvas.width,canvas.height);
+			dataUrlPre.textContent = '(belum dibuat)';
+			generated = false;
+			updateButtons();
+		}			// Event listeners
+			textEl.addEventListener('input', () => {
+				if (textEl.value.trim()) {
+					generateQR();
+				} else {
+					clearPreview();
+				}
+			});
+			bgColorEl.addEventListener('input', () => {
+				if (!validateColors('bg')) return;
+				if (textEl.value.trim()) generateQR();
+				else clearPreview();
+			});
+			fgColorEl.addEventListener('input', () => {
+				if (!validateColors('fg1')) return;
+				if (textEl.value.trim()) generateQR();
+			});
+			fgColor2El.addEventListener('input', () => {
+				if (!validateColors('fg2')) return;
+				if (textEl.value.trim()) generateQR();
+			});
+			fgGradientEl.addEventListener('change', () => {
+				const useGrad = fgGradientEl.checked;
+				fgColor2El.hidden = !useGrad;
+				fgGradientDirEl.hidden = !useGrad;
+				if (useGrad && !isBgTransparent && contrastRatio(bgColorEl.value, fgColor2El.value) < MIN_CONTRAST) {
+					fgColor2El.value = relativeLuminance(bgColorEl.value) > 0.5 ? '#0078d4' : '#ffffff';
+				}
+				validateColors('fg2');
+				if (textEl.value.trim()) generateQR();
+			});
+			gradientDirButtons.forEach((btn) => {
+				btn.addEventListener('click', () => {
+					setGradientDir(btn.dataset.dir);
+					if (textEl.value.trim()) generateQR();
+				});
+			});
+			bgTransparentEl.addEventListener('click', () => {
+				setBgTransparent(!isBgTransparent);
+				if (textEl.value.trim()) {
+					generateQR();
+				} else {
+					clearPreview();
+				}
+			});
+			bitShapeButtons.forEach((btn) => {
+				btn.addEventListener('click', () => {
+					setBitShape(btn.dataset.shape);
+					if (textEl.value.trim()) generateQR();
+				});
+			});
+			watermarkModeButtons.forEach((btn) => {
+				btn.addEventListener('click', () => {
+					setWatermarkMode(btn.dataset.mode, true);
+				});
+			});
+			watermarkImageEl.addEventListener('change', () => {
+				const file = watermarkImageEl.files && watermarkImageEl.files[0];
+				if (!file) {
+					watermarkImg = null;
+					if (textEl.value.trim()) generateQR();
+					return;
+				}
+				const reader = new FileReader();
+				reader.onload = (e) => {
+					const img = new Image();
+					img.onload = () => {
+						watermarkImg = img;
+						if (textEl.value.trim()) generateQR();
+					};
+					img.src = e.target.result;
+				};
+				reader.readAsDataURL(file);
+			});
+			watermarkEl.addEventListener('input', () => {
+				if (textEl.value.trim()) generateQR();
+			});
+			watermarkFontEl.addEventListener('change', async () => {
+				const file = watermarkFontEl.files && watermarkFontEl.files[0];
+				if (!file) {
+					customFontFamily = '';
+					watermarkFontStatusEl.textContent = '';
+					if (textEl.value.trim()) generateQR();
+					return;
+				}
+				try {
+					const buffer = await file.arrayBuffer();
+					customFontCounter += 1;
+					const family = `CustomWatermarkFont_${customFontCounter}`;
+					const fontFace = new FontFace(family, buffer);
+					await fontFace.load();
+					document.fonts.add(fontFace);
+					customFontFamily = family;
+					watermarkFontStatusEl.textContent = `Font: ${file.name}`;
+					if (textEl.value.trim()) generateQR();
+				} catch (err) {
+					customFontFamily = '';
+					watermarkFontStatusEl.textContent = 'Format font tidak didukung browser.';
+				}
+			});
+			watermarkPosButtons.forEach((btn) => {
+				btn.addEventListener('click', () => {
+					setWatermarkPos(btn.dataset.pos, true);
+				});
+			});
+			let knobDragging = false;
+			let knobStartY = 0;
+			let knobStartX = 0;
+			let knobStartVal = 16;
+
+			watermarkSizeKnob.addEventListener('pointerdown', (e) => {
+				knobDragging = true;
+				knobStartY = e.clientY;
+				knobStartX = e.clientX;
+				knobStartVal = knobValue;
+				watermarkSizeKnob.setPointerCapture(e.pointerId);
+				watermarkSizeKnob.focus();
+			});
+
+			watermarkSizeKnob.addEventListener('pointermove', (e) => {
+				if (!knobDragging) return;
+				const delta = (knobStartY - e.clientY) + (e.clientX - knobStartX);
+				const step = (knobMax - knobMin) / 120;
+				setWatermarkSize(knobStartVal + delta * step, true);
+			});
+
+			const stopKnobDrag = () => {
+				knobDragging = false;
+			};
+			watermarkSizeKnob.addEventListener('pointerup', stopKnobDrag);
+			watermarkSizeKnob.addEventListener('pointercancel', stopKnobDrag);
+
+			watermarkSizeKnob.addEventListener('wheel', (e) => {
+				e.preventDefault();
+				const step = e.deltaY < 0 ? 2 : -2;
+				setWatermarkSize(knobValue + step, true);
+			}, { passive: false });
+
+			watermarkSizeKnob.addEventListener('keydown', (e) => {
+				if (e.key === 'ArrowUp' || e.key === 'ArrowRight') {
+					e.preventDefault();
+					setWatermarkSize(knobValue + 2, true);
+				} else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') {
+					e.preventDefault();
+					setWatermarkSize(knobValue - 2, true);
+				}
+			});
+			downloadBtn.addEventListener('click', downloadPNG);
+			resetBtn.addEventListener('click', resetAll);
+
+		// initial state
+		resetAll();
+
+		// PWA Service Worker Registration
+		if ('serviceWorker' in navigator) {
+			window.addEventListener('load', () => {
+				navigator.serviceWorker.register('./service-worker.js', { updateViaCache: 'none' })
+					.then((registration) => {
+						console.log('✅ Service Worker registered successfully:', registration.scope);
+						registration.update();
+						
+						// Check for updates
+						registration.addEventListener('updatefound', () => {
+							const newWorker = registration.installing;
+							newWorker.addEventListener('statechange', () => {
+								if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+									// New update available
+									if (confirm('Update tersedia! Reload untuk menggunakan versi terbaru?')) {
+										newWorker.postMessage({ type: 'SKIP_WAITING' });
+										window.location.reload();
+									}
+								}
+							});
+						});
+					})
+					.catch((error) => {
+						console.error('❌ Service Worker registration failed:', error);
+					});
+			});
+
+			// Handle controller change (new SW activated)
+			navigator.serviceWorker.addEventListener('controllerchange', () => {
+				window.location.reload();
+			});
+		}
+
+		// PWA Install Prompt
+		let deferredPrompt;
+		window.addEventListener('beforeinstallprompt', (e) => {
+			// Prevent the mini-infobar from appearing on mobile
+			e.preventDefault();
+			deferredPrompt = e;
+			
+			// Show custom install button (optional - could add to UI)
+			console.log('💡 PWA can be installed');
+			
+			// You could show a custom install button here
+			// For now, we'll just log it
+		});
+
+		// Track if app was successfully installed
+		window.addEventListener('appinstalled', () => {
+			console.log('✅ PWA was installed successfully');
+			deferredPrompt = null;
+		});
+	</script>
+</body>
+</html>

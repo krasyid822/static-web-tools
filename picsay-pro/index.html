@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PicSay Pro — Editor Gambar Overlay Multi-Layer Resolusi Asli</title>
+  <meta name="description" content="Edit gambar dan tambahkan overlay berlapis-lapis langsung di browser dengan resolusi asli, kontrol transparansi, rotasi, serta pratinjau ukuran file ekspor JPEG, WebP, dan PNG.">
+  <meta name="robots" content="index, follow">
+
+  <!-- Open Graph -->
+  <meta property="og:title" content="PicSay Pro — Editor Gambar Overlay Multi-Layer">
+  <meta property="og:description" content="Tambahkan overlay gambar berlapis-lapis di atas foto utama tanpa menurunkan resolusi asli. Ekspor ke JPEG, WebP, atau PNG dengan estimasi ukuran file.">
+  <meta property="og:type" content="website">
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="PicSay Pro — Editor Gambar Overlay Multi-Layer">
+  <meta name="twitter:description" content="Editor gambar web statis yang menjaga resolusi asli dengan kontrol layer, transformasi, dan estimasi ukuran file.">
+
+  <!-- Structured Data -->
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": "PicSay Pro",
+      "applicationCategory": "MultimediaApplication",
+      "operatingSystem": "Web",
+      "inLanguage": "id",
+      "description": "Editor gambar berbasis web statis untuk menambahkan overlay multi-layer di atas gambar dasar dengan resolusi asli dan kontrol ukuran file ekspor.",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "IDR"
+      }
+    }
+  </script>
+
+  <link rel="stylesheet" href="./css/style.css">
+  <script src="./js/script.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-badge" aria-hidden="true">PS</span>
+        <div>
+          <h1>PicSay Pro</h1>
+          <p class="brand-subtitle">Editor Overlay Multi-Layer Resolusi Asli</p>
+        </div>
+      </div>
+
+      <nav class="toolbar" aria-label="Alat Utama Editor">
+        <input type="file" id="baseImageInput" accept="image/*" hidden>
+        <button type="button" id="openBaseBtn" class="btn btn-secondary">
+          Buka Gambar Dasar
+        </button>
+
+        <input type="file" id="overlayImageInput" accept="image/*" multiple hidden>
+        <button type="button" id="addOverlayBtn" class="btn btn-secondary" disabled>
+          Tambah Overlay
+        </button>
+
+        <button type="button" id="exportBtn" class="btn btn-primary" disabled>
+          Ekspor
+        </button>
+      </nav>
+    </header>
+
+    <main class="workspace">
+      <section class="stage-area" aria-label="Area Kanvas Editor">
+        <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Klik atau seret gambar dasar ke sini">
+          <div class="dropzone-content">
+            <div class="dropzone-icon" aria-hidden="true">+</div>
+            <h2>Mulai dengan Gambar Dasar</h2>
+            <p>Klik di sini atau seret &amp; lepas gambar (JPG, PNG, WebP) untuk mulai mengedit.</p>
+            <p class="dropzone-hint">Semua proses dilakukan lokal di browser pada resolusi asli.</p>
+          </div>
+        </div>
+
+        <div id="canvasWrapper" class="canvas-wrapper" hidden>
+          <canvas id="editorCanvas"></canvas>
+        </div>
+
+        <div id="stageFooter" class="stage-footer" hidden>
+          <span id="canvasInfo" class="canvas-info">0 × 0 px</span>
+          <button type="button" id="deselectBtn" class="btn btn-ghost btn-sm" hidden>
+            Lepas Pilihan
+          </button>
+        </div>
+      </section>
+
+      <aside class="inspector-panel" aria-label="Panel Layer dan Transformasi">
+        <section class="panel-section">
+          <div class="panel-header">
+            <h2>Layer</h2>
+            <span id="layerCount" class="badge">0</span>
+          </div>
+          <ul id="layerList" class="layer-list" aria-live="polite">
+            <li class="empty-note">Belum ada gambar dasar dimuat.</li>
+          </ul>
+        </section>
+
+        <section class="panel-section">
+          <div class="panel-header">
+            <h2>Transformasi Layer</h2>
+          </div>
+
+          <div id="transformEmpty" class="empty-note">
+            Pilih salah satu layer overlay untuk mengatur ukuran, rotasi, dan transparansi.
+          </div>
+
+          <div id="transformControls" class="transform-controls" hidden>
+            <div class="control-group">
+              <div class="control-label-row">
+                <label for="scaleSlider">Ukuran</label>
+                <span id="scaleValue" class="control-value">100%</span>
+              </div>
+              <input type="range" id="scaleSlider" min="10" max="300" step="1" value="100">
+            </div>
+
+            <div class="control-group">
+              <div class="control-label-row">
+                <label for="rotationSlider">Rotasi</label>
+                <span id="rotationValue" class="control-value">0°</span>
+              </div>
+              <input type="range" id="rotationSlider" min="-180" max="180" step="1" value="0">
+            </div>
+
+            <div class="control-group">
+              <div class="control-label-row">
+                <label for="opacitySlider">Transparansi</label>
+                <span id="opacityValue" class="control-value">100%</span>
+              </div>
+              <input type="range" id="opacitySlider" min="0" max="100" step="1" value="100">
+            </div>
+
+            <div class="transform-actions">
+              <button type="button" id="centerLayerBtn" class="btn btn-secondary btn-sm">
+                Tengahkan
+              </button>
+              <button type="button" id="resetTransformBtn" class="btn btn-ghost btn-sm">
+                Reset Transformasi
+              </button>
+            </div>
+          </div>
+        </section>
+      </aside>
+    </main>
+
+    <footer class="app-footer">
+      <p>PicSay Pro berjalan 100% di sisi klien tanpa unggahan server. Kualitas dan dimensi asli gambar dasar tetap terjaga saat ekspor.</p>
+    </footer>
+  </div>
+
+  <dialog id="exportDialog" class="export-dialog" aria-labelledby="exportDialogTitle">
+    <form method="dialog" class="export-form">
+      <header class="dialog-header">
+        <h2 id="exportDialogTitle">Ekspor Gambar</h2>
+        <button type="button" id="closeExportBtn" class="btn btn-ghost btn-icon" aria-label="Tutup dialog ekspor">
+          &times;
+        </button>
+      </header>
+
+      <div class="dialog-body">
+        <div class="control-group">
+          <label for="exportFormat">Format Gambar</label>
+          <select id="exportFormat">
+            <option value="image/jpeg">JPEG (.jpg) — Ukuran ringkas</option>
+            <option value="image/webp">WebP (.webp) — Modern &amp; efisien</option>
+            <option value="image/png">PNG (.png) — Lossless</option>
+          </select>
+        </div>
+
+        <div id="qualityGroup" class="control-group">
+          <div class="control-label-row">
+            <label for="exportQuality">Kualitas Kompresi</label>
+            <span id="exportQualityValue" class="control-value">90%</span>
+          </div>
+          <input type="range" id="exportQuality" min="10" max="100" step="1" value="90">
+          <p id="qualityHint" class="field-hint">Menyeimbangkan ketajaman visual dan ukuran file.</p>
+        </div>
+
+        <div class="control-group">
+          <label for="exportFilename">Nama File</label>
+          <input type="text" id="exportFilename" value="picsay-pro-export" autocomplete="off">
+        </div>
+
+        <div class="export-summary">
+          <div class="summary-row">
+            <span>Resolusi Ekspor</span>
+            <strong id="exportResolution">0 × 0 px</strong>
+          </div>
+          <div class="summary-row">
+            <span>Estimasi Ukuran File</span>
+            <strong id="exportFileSize">Menghitung...</strong>
+          </div>
+        </div>
+      </div>
+
+      <footer class="dialog-footer">
+        <button type="button" id="cancelExportBtn" class="btn btn-ghost">Batal</button>
+        <button type="button" id="downloadExportBtn" class="btn btn-primary">Unduh Gambar</button>
+      </footer>
+    </form>
+  </dialog>
+</body>
+</html>
