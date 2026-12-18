@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Image Print — Cetak Gambar &amp; SVG Vektor Tanpa Rasterisasi</title>
+  <meta name="description" content="Alat web statis untuk mencetak file gambar (SVG, PNG, JPG, WebP, GIF, AVIF, BMP, ICO) langsung dari browser tanpa rasterisasi dan tanpa penurunan kualitas.">
+  <meta name="robots" content="index, follow">
+  <meta name="theme-color" content="#2563eb">
+  <meta property="og:title" content="Image Print — Cetak Gambar &amp; SVG Vektor Tanpa Rasterisasi">
+  <meta property="og:description" content="Cetak gambar SVG sebagai vektor tajam dan gambar raster pada resolusi aslinya langsung dari browser. 100% privat, tanpa upload server.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="id_ID">
+  <meta property="og:site_name" content="Image Print">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Image Print — Cetak Gambar &amp; SVG Vektor Tanpa Rasterisasi">
+  <meta name="twitter:description" content="Cetak gambar SVG dan raster langsung dari browser tanpa rasterisasi.">
+
+  <link rel="stylesheet" href="./css/style.css">
+  <style id="dynamic-page-style">@page { size: 210mm 297mm; margin: 0; }</style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Image Print",
+    "applicationCategory": "UtilitiesApplication",
+    "operatingSystem": "Web Browser",
+    "browserRequirements": "Requires JavaScript and modern web browser",
+    "inLanguage": "id",
+    "description": "Alat web statis untuk mencetak langsung file gambar SVG dan raster tanpa rasterisasi menggunakan fitur cetak bawaan browser.",
+    "featureList": [
+      "Cetak SVG vektor tanpa rasterisasi",
+      "Mendukung PNG, JPG, WebP, GIF, AVIF, BMP, dan ICO pada resolusi asli",
+      "Dukungan multi-halaman dengan pengaturan urutan",
+      "Pengaturan ukuran kertas, orientasi otomatis, margin bordered/borderless/kustom, dan skala",
+      "100% proses lokal di browser tanpa unggah ke server"
+    ],
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "IDR"
+    }
+  }
+  </script>
+  <script src="./js/script.js" defer></script>
+</head>
+<body>
+  <main class="app-main">
+    <h1 class="sr-only">Image Print &mdash; Cetak Gambar &amp; SVG Vektor Tanpa Rasterisasi</h1>
+    <aside class="controls-panel no-print" aria-label="Pengaturan Cetak">
+      <section class="panel-section">
+        <h2 class="panel-title">1. Pilih Gambar</h2>
+        <div
+          id="drop-zone"
+          class="drop-zone"
+          tabindex="0"
+          role="button"
+          aria-label="Pilih atau seret file gambar ke sini, atau tempel dari clipboard"
+        >
+          <input
+            type="file"
+            id="file-input"
+            class="sr-only"
+            multiple
+            accept="image/svg+xml,image/png,image/jpeg,image/webp,image/gif,image/avif,image/bmp,image/x-icon,image/vnd.microsoft.icon,.svg,.png,.jpg,.jpeg,.webp,.gif,.avif,.bmp,.ico"
+          >
+          <p class="drop-zone-primary">Klik untuk memilih atau seret gambar ke sini</p>
+          <p class="drop-zone-hint">Mendukung SVG, PNG, JPG, WebP, GIF, AVIF, BMP, ICO &bull; Bisa juga <kbd>Ctrl+V</kbd></p>
+        </div>
+
+        <div id="status-message" class="status-message" role="status" aria-live="polite"></div>
+
+        <div id="image-list-wrapper" class="image-list-wrapper" hidden>
+          <div class="image-list-header">
+            <span id="image-count-label" class="image-count-label">0 gambar</span>
+            <button type="button" id="btn-clear" class="btn btn-text-danger">Hapus Semua</button>
+          </div>
+          <ul id="image-list" class="image-list" aria-label="Daftar gambar yang akan dicetak"></ul>
+        </div>
+      </section>
+
+      <section class="panel-section">
+        <h2 class="panel-title">2. Pengaturan Cetak</h2>
+        <form id="print-settings-form" class="settings-form" onsubmit="return false;">
+          <div class="form-group">
+            <label for="paper-size">Ukuran Kertas</label>
+            <select id="paper-size" name="paperSize">
+              <option value="A4" selected>A4 (210 &times; 297 mm)</option>
+              <option value="Letter">Letter (215,9 &times; 279,4 mm)</option>
+              <option value="Legal">Legal (215,9 &times; 355,6 mm)</option>
+              <option value="F4">F4 / Folio (215 &times; 330 mm)</option>
+              <option value="A3">A3 (297 &times; 420 mm)</option>
+              <option value="A5">A5 (148 &times; 210 mm)</option>
+              <option value="4x6">4&times;6" (101,6 &times; 152,4 mm)</option>
+              <option value="5x7">5&times;7" (127 &times; 177,8 mm)</option>
+              <option value="8x10">8&times;10" (203,2 &times; 254 mm)</option>
+              <option value="Square">Square (127 &times; 127 mm)</option>
+              <option value="BusinessCard">Business Card (55 &times; 91 mm)</option>
+              <option value="custom">Kustom (mm)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="orientation">Orientasi</label>
+            <select id="orientation" name="orientation">
+              <option value="auto" selected>Otomatis (Auto)</option>
+              <option value="portrait">Portrait (Tegak)</option>
+              <option value="landscape">Landscape (Mendatar)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="margin-preset">Margin Halaman</label>
+            <select id="margin-preset" name="marginPreset">
+              <option value="bordered" selected>Dengan Tepi / Bordered (Default)</option>
+              <option value="borderless">Tanpa Tepi / Borderless (0 mm)</option>
+              <option value="custom">Kustom (mm)</option>
+            </select>
+            <p id="margin-info" class="field-hint"></p>
+          </div>
+
+          <div class="form-group">
+            <label for="scale-mode">Mode Skala</label>
+            <select id="scale-mode" name="scaleMode">
+              <option value="fit" selected>Muat Halaman (Fit to Page)</option>
+              <option value="actual">Ukuran Asli (100%)</option>
+              <option value="percent">Persentase Kustom</option>
+            </select>
+            <div id="scale-percent-group" class="range-input-group" hidden>
+              <label for="scale-percent" class="sr-only">Persentase skala gambar</label>
+              <input type="range" id="scale-percent" min="10" max="200" step="5" value="100">
+              <span id="scale-percent-value" class="unit-label">100%</span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="alignment">Posisi Gambar</label>
+            <select id="alignment" name="alignment">
+              <option value="top-left" selected>Kiri Atas (Top-Left)</option>
+              <option value="center">Tengah (Center)</option>
+              <option value="top-center">Tengah Atas (Top-Center)</option>
+            </select>
+          </div>
+        </form>
+      </section>
+    </aside>
+
+    <section class="preview-section" aria-label="Pratinjau Cetak">
+      <div class="preview-toolbar no-print">
+        <div class="preview-meta">
+          <span id="preview-page-info">Belum ada halaman</span>
+          <span class="meta-sep" aria-hidden="true">&bull;</span>
+          <span id="preview-paper-info">A4 Portrait (210 &times; 297 mm)</span>
+        </div>
+        <button type="button" id="btn-print" class="btn btn-primary" disabled>
+          Cetak
+        </button>
+      </div>
+
+      <div id="empty-state" class="empty-state no-print">
+        <p class="empty-state-title">Pratinjau cetak akan muncul di sini</p>
+        <p class="empty-state-desc">Pilih satu atau beberapa file gambar untuk melihat tata letak halaman sebelum mencetak.</p>
+      </div>
+
+      <div id="print-container" class="print-container" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <footer class="app-footer no-print">
+    <p>Image Print &mdash; Alat cetak gambar statis tanpa rasterisasi.</p>
+  </footer>
+
+  <dialog id="custom-margin-modal" class="modal-dialog no-print" aria-labelledby="custom-margin-title">
+    <div class="modal-header">
+      <h2 id="custom-margin-title">Atur Margin Kustom (mm)</h2>
+      <button type="button" id="btn-close-custom-margin" class="icon-btn" aria-label="Tutup modal">&times;</button>
+    </div>
+    <form id="custom-margin-form" class="modal-body">
+      <div class="margin-grid">
+        <div class="form-group">
+          <label for="custom-margin-top">Atas (mm)</label>
+          <input type="number" id="custom-margin-top" min="0" max="100" step="0.1" value="10" required>
+        </div>
+        <div class="form-group">
+          <label for="custom-margin-bottom">Bawah (mm)</label>
+          <input type="number" id="custom-margin-bottom" min="0" max="100" step="0.1" value="10" required>
+        </div>
+        <div class="form-group">
+          <label for="custom-margin-left">Kiri (mm)</label>
+          <input type="number" id="custom-margin-left" min="0" max="100" step="0.1" value="10" required>
+        </div>
+        <div class="form-group">
+          <label for="custom-margin-right">Kanan (mm)</label>
+          <input type="number" id="custom-margin-right" min="0" max="100" step="0.1" value="10" required>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="btn-cancel-custom-margin" class="btn btn-secondary">Batal</button>
+        <button type="submit" id="btn-save-custom-margin" class="btn btn-primary">Simpan</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="custom-paper-modal" class="modal-dialog no-print" aria-labelledby="custom-paper-title">
+    <div class="modal-header">
+      <h2 id="custom-paper-title">Atur Ukuran Kertas Kustom (mm)</h2>
+      <button type="button" id="btn-close-custom-paper" class="icon-btn" aria-label="Tutup modal">&times;</button>
+    </div>
+    <form id="custom-paper-form" class="modal-body">
+      <div class="margin-grid">
+        <div class="form-group">
+          <label for="custom-paper-width">Lebar (mm)</label>
+          <input type="number" id="custom-paper-width" min="20" max="2000" step="0.1" value="210" required>
+        </div>
+        <div class="form-group">
+          <label for="custom-paper-height">Tinggi (mm)</label>
+          <input type="number" id="custom-paper-height" min="20" max="2000" step="0.1" value="297" required>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="btn-cancel-custom-paper" class="btn btn-secondary">Batal</button>
+        <button type="submit" id="btn-save-custom-paper" class="btn btn-primary">Simpan</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
